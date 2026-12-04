@@ -7,6 +7,9 @@ import {
   checkTripDates,
   computeBoard,
   easter,
+  eventCamp,
+  eventCampOK,
+  eventOK,
   gpWeekends,
   holidayES,
   isOff,
@@ -14,6 +17,8 @@ import {
   tier,
   blend,
   totalCents,
+  windowLabel,
+  type FareEvent,
   type FareSettings,
   type Trip,
 } from './fares'
@@ -273,6 +278,85 @@ describe('computeBoard', () => {
     const long = trip({ outDate: '2026-12-18', retDate: '2027-01-06', priceCents: 1000 })
     const b = computeBoard([long], [], S, '2026-11-20', NOW)
     expect(b.family.find((r) => r.key === 'christmas')!.best).toBeNull()
+  })
+})
+
+// A synthetic festival: Sat 26 Jun 19:00 and Mon 28 Jun 18:00-22:00, a week
+// before the 2027 camp (Mon 5 to Sun 11 Jul).
+describe('events', () => {
+  const EV: FareEvent = {
+    key: 'fest',
+    name: 'Fesztivál',
+    shows: [
+      { date: '2027-06-28', start: '18:00', end: '22:00', title: 'Második' },
+      { date: '2027-06-26', start: '19:00', end: '21:30', title: 'Első' },
+    ],
+  }
+  const SE: FareSettings = { ...S, events: [EV] }
+  const p = (outDate: string, retDate: string, x: Partial<Trip> = {}) => ({ party: 'family' as const, outDate, retDate, ...x })
+
+  it('needs to land before the first show and leave after the last', () => {
+    expect(eventOK(p('2027-06-25', '2027-06-29'), EV)).toBe(true)
+    expect(eventOK(p('2027-06-23', '2027-07-02'), EV)).toBe(true)
+    // four days ahead is another trip; so is staying past four days
+    expect(eventOK(p('2027-06-22', '2027-06-29'), EV)).toBe(false)
+    expect(eventOK(p('2027-06-25', '2027-07-03'), EV)).toBe(false)
+    // on the day: three hours before the curtain, unknown time allowed
+    expect(eventOK(p('2027-06-26', '2027-06-29', { outArr: '16:00' }), EV)).toBe(true)
+    expect(eventOK(p('2027-06-26', '2027-06-29', { outArr: '16:05' }), EV)).toBe(false)
+    expect(eventOK(p('2027-06-26', '2027-06-29'), EV)).toBe(true)
+    // after the first show, or home before the last one ends
+    expect(eventOK(p('2027-06-27', '2027-06-29'), EV)).toBe(false)
+    expect(eventOK(p('2027-06-25', '2027-06-28', { retDep: '23:00' }), EV)).toBe(false)
+    expect(eventOK(p('2027-06-25', '2027-06-28'), EV)).toBe(false)
+    expect(eventOK({ ...p('2027-06-25', '2027-06-29'), party: 'grandparents' }, EV)).toBe(false)
+  })
+
+  it('joins the camp when it starts within two weeks', () => {
+    expect(eventCamp(EV)).toEqual(camp(2027))
+    expect(eventCampOK(p('2027-06-25', '2027-07-11'), EV)).toBe(true)
+    expect(eventCampOK(p('2027-06-25', '2027-07-12'), EV)).toBe(true)
+    expect(eventCampOK(p('2027-06-25', '2027-07-10'), EV)).toBe(false)
+    expect(eventCampOK(p('2027-06-27', '2027-07-11'), EV)).toBe(false)
+    const early: FareEvent = { ...EV, shows: [{ date: '2027-05-08', start: '19:00', end: '21:00', title: 'Tavaszi' }] }
+    expect(eventCamp(early)).toBeNull()
+  })
+
+  it('gives each event its own cards and keeps its trips out of the other lookups', () => {
+    // Fri -> Tue around the festival would otherwise be a weekday trip; Fri -> Mon a sniper weekend.
+    const solo = trip({ outDate: '2027-06-25', retDate: '2027-06-29', priceCents: 10000 })
+    const both = trip({ outDate: '2027-06-25', retDate: '2027-07-11', priceCents: 12000 })
+    const campTrip = trip({ outDate: '2027-07-02', retDate: '2027-07-11', priceCents: 15000 })
+    const b = computeBoard([solo, both, campTrip], [], SE, '2026-11-20', NOW)
+    expect(b.events.map((r) => r.key)).toEqual(['ev-fest', 'ev-fest-camp'])
+    const [a, c] = b.events
+    // seed falls back to the camp estimate: (800 * 4 + 400) / 5 = 720
+    expect(a.best?.id).toBe(solo.id)
+    expect(a.avgCents).toBe(72000)
+    expect(a.delta).toBeCloseTo(400 / 720 - 1)
+    expect(a.note).toMatch(/^Első .* Második/)
+    // 17 days: past the family limit, but it counts here
+    expect(c.best?.id).toBe(both.id)
+    expect(c.separateCents).toBe(40000 + 60000)
+    expect(b.alerts.map((x) => x.trip.id)).toEqual(expect.arrayContaining([solo.id, both.id]))
+    // not a super deal, not in the sniper, not in the normal-dates average
+    expect(b.supers).toHaveLength(0)
+    expect(b.family.find((r) => r.key === 'fam-sniper')!.n).toBe(0)
+    expect(b.family.find((r) => r.key === 'next4')!.n).toBe(0)
+    expect(b.family.find((r) => r.key === 'summer')!.history.map((x) => x.id)).toEqual([campTrip.id])
+    expect(windowLabel(both, b)).toBe('Fesztivál + tábor')
+    expect(windowLabel(solo, b)).toBe('Fesztivál')
+  })
+
+  it('flags an arrival on the day of the first show', () => {
+    const sameDay = trip({ outDate: '2027-06-26', retDate: '2027-06-29', outArr: '13:10', priceCents: 9000 })
+    const row = computeBoard([sameDay], [], SE, '2026-11-20', NOW).events[0]
+    expect(row.caveat).toContain('13:10')
+  })
+
+  it('drops an event once its first show has passed, and shows none without settings', () => {
+    expect(computeBoard([], [], SE, '2027-06-27', NOW).events).toHaveLength(0)
+    expect(computeBoard([], [], S, '2026-11-20', NOW).events).toHaveLength(0)
   })
 })
 

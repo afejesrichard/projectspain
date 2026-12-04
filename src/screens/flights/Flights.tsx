@@ -11,6 +11,7 @@ import {
   computeBoard,
   daysBetween,
   fmtDay,
+  inEvent,
   isGp,
   legText,
   localToday,
@@ -227,6 +228,12 @@ function FamilyTab({ board, settings }: { board: Board; settings: FareSettings }
           <div style={{ fontSize: 13.5, color: color.softInk }}>Most nincs szuper ajánlat ({fmtDay(board.superCutoff)} utáni indulással).</div>
         )}
       </section>
+      {board.events.length > 0 && (
+        <section>
+          <SectionHead title="Események · BCN → BUD" help={<FlightsHelp id="flights.events" />} />
+          <Cards rows={board.events} board={board} settings={settings} />
+        </section>
+      )}
       <section>
         <SectionHead
           title="Család · BCN → BUD"
@@ -272,7 +279,7 @@ function Cards({ rows, board, settings }: { rows: Row[]; board: Board; settings:
 function BoardCard({ row, board, settings, legend }: { row: Row; board: Board; settings: FareSettings; legend: boolean }) {
   const best = row.best
   const family = best ? !isGp(best) : !row.key.startsWith('lw-') && row.key !== 'gp-sniper'
-  const friendly = best && family ? workFriendly(best, board.windows) : true
+  const friendly = best && family && !row.event ? workFriendly(best, board.windows) : true
   const deltaTone = row.delta == null ? color.faintInk : row.delta < 0 ? color.sell : color.ink
   return (
     <article
@@ -333,6 +340,9 @@ function BoardCard({ row, board, settings, legend }: { row: Row; board: Board; s
           <Legs trip={best} />
           {!friendly && <div style={{ fontSize: 12, color: color.throw }}>munkanapot érint</div>}
           {row.caveat && <div style={{ fontSize: 12, color: color.throw }}>{row.caveat}</div>}
+          {row.separateCents != null && (
+            <div style={{ fontFamily: font.mono, fontSize: 11.5, color: color.softInk }}>Két külön úttal: {fmtEur(row.separateCents)}</div>
+          )}
           <Booking trip={best} settings={settings} />
           {!!row.others?.length && <OtherWeekends list={row.others} board={board} settings={settings} />}
         </div>
@@ -573,8 +583,8 @@ function LogTab({ board, trips, legs, settings }: { board: Board; trips: Trip[];
                   <span style={{ fontFamily: font.mono, fontSize: 11.5, color: color.softInk }}>
                     {daysBetween(t.outDate, t.retDate)} nap · 1 felnőtt {fmtEur(t.priceCents)}
                   </span>
-                  {tooLong(t) && <Tag tone={color.throw}>túl hosszú · nem számít</Tag>}
-                  {!isGp(t) && (workFriendly(t, board.windows) ? <Tag tone={color.sell}>szabadnapokon</Tag> : <Tag tone={color.throw}>munkanap</Tag>)}
+                  {tooLong(t) && !inEvent(t, board.eventDefs) && <Tag tone={color.throw}>túl hosszú · nem számít</Tag>}
+                  {!isGp(t) && !inEvent(t, board.eventDefs) && (workFriendly(t, board.windows) ? <Tag tone={color.sell}>szabadnapokon</Tag> : <Tag tone={color.throw}>munkanap</Tag>)}
                   <span style={{ marginLeft: 'auto' }}>{removeBtn}</span>
                 </div>
                 {t.note && <div style={{ fontSize: 12, color: color.softInk }}>{t.note}</div>}

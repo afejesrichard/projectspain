@@ -11,7 +11,11 @@ when opened:
 - **Repjegy (Flights):** a BCN–BUD fare watch for the family and the
   grandparents, fed twice a week by a scheduled Claude scan. Each party has a
   weekend sniper (any ordinary weekend, alerts at 25% under its average); the
-  family also gets weekday super deals from three weeks out.
+  family also gets weekday super deals from three weeks out. Fixed-date
+  events in Budapest (a concert, a festival) are each their own lookup, with a
+  second card for the one trip that also covers the camp when the two are
+  close; the events are listed in `app_settings` under `fares.events`
+  (`{ key, name, shows: [{ date, start, end, title }], seed_cents? }`).
 - **Költözés (Moving):** the relocation inventory and boxes, plus a public,
   read-only catalogue that makes the "for sale" pile easy to share with a link.
 
