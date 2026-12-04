@@ -39,6 +39,15 @@ export const flightsHelp = {
       'Amíg egy ablakban nincs 5 rögzített út, az átlag egy kezdő becslést kever bele. Egy út akkor élő, ha az elmúlt 7 napban látták és még nem indult el. A 16 napnál hosszabb családi utak nem számítanak.',
     ],
   },
+  'flights.events': {
+    title: 'Események',
+    body: [
+      'Fix dátumú budapesti programok (koncert, fesztivál), amelyekre a család odarepül. Mindegyik külön keresés, saját átlaggal: ezek az utak nem számítanak bele sem a hétvégi mesterlövészbe, sem a normál dátumok átlagába, sem a szuper ajánlatokba.',
+      'Egy út akkor számít, ha az első előadás előtt legfeljebb három nappal indul, vagy az előadás napján legalább három órával a kezdés előtt leszáll, és az utolsó előadás után indul haza, legkésőbb négy nappal később. Ha a gép az első előadás napján érkezik, a kártya jelzi.',
+      'Ha a tábor az utolsó előadás után két héten belül kezdődik, egy második kártya azt az egyetlen utat figyeli, amely mindkettőt lefedi: érkezés az előadásra, haza a tábor vasárnapján vagy a rá következő hétfőn. Ez hosszabb, mint amit a tábori ablak enged, ezért csak itt számít. A kártya alatt az áll, mennyibe kerülne most a két külön út (a program és a tábor legjobb élő útja együtt).',
+      'Az előadások után az esemény lekerül a tábláról.',
+    ],
+  },
   'flights.supers': {
     title: 'Szuper ajánlatok',
     body: [

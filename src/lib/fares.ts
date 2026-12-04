@@ -49,6 +49,25 @@ export interface FareSettings {
     // optional: until it is set, the family sniper starts from the normal-dates estimate
     fam_sniper?: number
   }
+  // Fixed-date events in Budapest the family flies in for (a concert, a
+  // festival). They live in the database with the rest (PRIV-01).
+  events?: FareEvent[]
+}
+
+export interface FareShow {
+  date: string
+  // local "HH:MM" curtain and end
+  start: string
+  end: string
+  title: string
+}
+
+export interface FareEvent {
+  key: string
+  name: string
+  shows: FareShow[]
+  // optional: until it is set, the event starts from the camp estimate
+  seed_cents?: number
 }
 
 // --- Dates: ISO strings, arithmetic in UTC so no time zone can shift a day ---
@@ -180,6 +199,72 @@ export function campReturns(c: Camp): string[] {
   const r: string[] = []
   for (let s = c.end; s <= c.latestRet; s = shift(s, 1)) if (weekday(s) === 0 || weekday(s) === 1) r.push(s)
   return r
+}
+
+// --- Events: fixed dates in Budapest, each its own lookup ---------------------
+// A trip counts when it lands in time for the first show and leaves after the
+// last one. Flying in up to three days ahead is the same trip; on the day of
+// the first show the flight lands at least three hours before the curtain. An
+// unknown landing time is not held against a trip: the card flags it.
+export const EVENT_LEAD_DAYS = 3
+export const EVENT_LAND_BEFORE_MIN = 180
+export const EVENT_LEAVE_AFTER_MIN = 120
+// Event only: home within four days of the last show.
+export const EVENT_STAY_DAYS = 4
+// The camp joins an event when it starts within two weeks of the last show.
+export const EVENT_CAMP_GAP_DAYS = 14
+
+const mins = (hm: string) => +hm.slice(0, 2) * 60 + +hm.slice(3, 5)
+type EventProbe = Pick<Trip, 'party' | 'outDate' | 'retDate'> & Partial<Pick<Trip, 'outArr' | 'retDep'>>
+
+export function eventSpan(ev: FareEvent): { first: FareShow; last: FareShow } {
+  const shows = [...ev.shows].sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1))
+  return { first: shows[0], last: shows[shows.length - 1] }
+}
+
+const eventArrives = (t: EventProbe, ev: FareEvent) => {
+  const { first } = eventSpan(ev)
+  if (t.outDate < shift(first.date, -EVENT_LEAD_DAYS) || t.outDate > first.date) return false
+  return t.outDate < first.date || !t.outArr || mins(t.outArr) <= mins(first.start) - EVENT_LAND_BEFORE_MIN
+}
+
+const eventLeaves = (t: EventProbe, ev: FareEvent) => {
+  const { last } = eventSpan(ev)
+  return t.retDate > last.date || (t.retDate === last.date && !!t.retDep && mins(t.retDep) >= mins(last.end) + EVENT_LEAVE_AFTER_MIN)
+}
+
+// The event on its own: in for the first show, home within a few days of the last.
+export const eventOK = (t: EventProbe, ev: FareEvent) =>
+  t.party === 'family' && eventArrives(t, ev) && eventLeaves(t, ev) && t.retDate <= shift(eventSpan(ev).last.date, EVENT_STAY_DAYS)
+
+// The camp an event can share one trip with, if it follows closely enough.
+export function eventCamp(ev: FareEvent): Camp | null {
+  const { last } = eventSpan(ev)
+  const c = camp(+last.date.slice(0, 4))
+  const gap = daysBetween(last.date, c.start)
+  return gap > 0 && gap <= EVENT_CAMP_GAP_DAYS ? c : null
+}
+
+// One trip for both: in for the first show, home on camp's Sunday or the
+// Monday after. Longer than a camp trip may be, so it is judged only here.
+export const eventCampOK = (t: EventProbe, ev: FareEvent) => {
+  const c = eventCamp(ev)
+  return !!c && t.party === 'family' && eventArrives(t, ev) && (t.retDate === c.end || t.retDate === shift(c.end, 1))
+}
+
+// Events still ahead, soonest first.
+export const upcomingEvents = (s: FareSettings, today: string) =>
+  (s.events ?? [])
+    .filter((ev) => ev.shows.length > 0 && eventSpan(ev).first.date >= today)
+    .sort((a, b) => (eventSpan(a).first.date < eventSpan(b).first.date ? -1 : 1))
+
+export const inEvent = (t: EventProbe, events: FareEvent[]) => events.some((ev) => eventOK(t, ev) || eventCampOK(t, ev))
+
+// What the best trip cuts close, for the card.
+function eventCaveat(t: Trip, ev: FareEvent): string | undefined {
+  const { first } = eventSpan(ev)
+  if (t.outDate !== first.date) return undefined
+  return t.outArr ? `az első előadás napján érkezik (${t.outArr})` : 'az első előadás napján érkezik, a leszállás ideje ismeretlen'
 }
 
 // --- Long weekends: a holiday on Fri/Mon makes three days; on Thu/Tue the bridge
@@ -330,6 +415,7 @@ const MD = new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', ti
 const WMD = new Intl.DateTimeFormat('hu-HU', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 export const fmtShort = (s: string) => MD.format(D(s))
 export const fmtDay = (s: string) => WMD.format(D(s))
+const fmtHM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 export function windows(today: string, s: FareSettings): Window[] {
   const Y = +today.slice(0, 4)
@@ -458,6 +544,10 @@ export interface Row {
   // family sniper only: further live weekends under the average, cheapest
   // first, one per weekend
   others?: { trip: Trip; delta: number }[]
+  // event cards: the dates are fixed, so the working-day flag is left off
+  event?: boolean
+  // event plus camp: what the two separate trips cost live, for comparison
+  separateCents?: number
 }
 
 export interface Deal {
@@ -471,6 +561,9 @@ export interface Board {
   today: string
   windows: Window[]
   family: Row[]
+  // one card per upcoming event, plus one with the camp when they can share a trip
+  events: Row[]
+  eventDefs: FareEvent[]
   supers: (Deal & { windowName: string })[]
   superCutoff: string
   grandparents: Row[]
@@ -499,6 +592,9 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
   const isLive = (t: Trip) => t.outDate >= today && (Date.parse(t.foundAt) || 0) >= weekAgo
   const cheapest = (list: Trip[]) => (list.length ? list.reduce((a, b) => (total(b) < total(a) ? b : a)) : null)
   const fam = trips.filter((t) => !isGp(t) && !tooLong(t))
+  // Event trips are judged on their own cards, against their own averages.
+  const evs = upcomingEvents(s, today)
+  const notEvent = (t: Trip) => !inEvent(t, evs)
   const gps = trips.filter((t) => isGp(t) && !tooLong(t))
   const alerts: Deal[] = []
   const avgBy: Record<string, number> = {}
@@ -506,7 +602,7 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
   const family: Row[] = W.map((w) => {
     const inW =
       w.key === 'next4' ? fam.filter((t) => t.outDate >= w.start && t.outDate <= w.end) : fam.filter((t) => windowsFor(t, W).includes(w.key))
-    const base = w.key === 'next4' ? fam.filter((t) => !windowsFor(t, W).some((k) => FESTIVE.includes(k))) : inW
+    const base = w.key === 'next4' ? fam.filter((t) => notEvent(t) && !windowsFor(t, W).some((k) => FESTIVE.includes(k))) : inW
     const { n, avg } = blend(base, w.seedCents, total)
     const avgA = blend(base, w.seedCents / 4, (q) => q.priceCents).avg
     avgBy[w.key] = avg
@@ -524,7 +620,7 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
   // windows. The cheapest weekend wins even when it touches a working day (the
   // card says so); it alerts at 25% under, like the grandparents' sniper.
   {
-    const famWk = fam.filter((t) => isFamWeekend(t, W))
+    const famWk = fam.filter((t) => isFamWeekend(t, W) && notEvent(t))
     const sa = blend(famWk, famSniperSeed(s), total)
     const saA = blend(famWk, famSniperSeed(s) / 4, (q) => q.priceCents).avg
     const live = famWk.filter(isLive).sort((a, b) => total(a) - total(b))
@@ -563,7 +659,7 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
   const cutoff = shift(today, SUPER_LEAD_DAYS)
   const wname: Record<string, string> = Object.fromEntries(W.map((w) => [w.key, w.key === 'next4' ? 'Normál dátumok' : w.name]))
   const supers = fam
-    .filter((t) => isLive(t) && t.outDate >= cutoff)
+    .filter((t) => isLive(t) && t.outDate >= cutoff && notEvent(t))
     .map((t) => {
       const k = windowsFor(t, W).find((x) => FESTIVE.includes(x)) ?? 'next4'
       const avg = avgBy[k]
@@ -573,6 +669,63 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
     .filter((x) => x.delta <= -0.35)
     .sort((a, b) => a.delta - b.delta)
   supers.slice(0, 3).forEach((x) => alerts.push({ label: x.label, trip: x.trip, delta: x.delta, tier: x.tier }))
+
+  // Events: each its own lookup. A trip that also covers the camp runs past
+  // the 16-day limit, so these read every family trip, not only `fam`.
+  const famAll = trips.filter((t) => !isGp(t))
+  const famSize = partySize({ party: 'family' }, s)
+  const events: Row[] = []
+  for (const ev of evs) {
+    const { first, last } = eventSpan(ev)
+    const seed = ev.seed_cents ?? s.seeds_cents.summer
+    const c = eventCamp(ev)
+    const shows = [...ev.shows]
+      .sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1))
+      .map((x) => `${x.title} · ${fmtDay(x.date)} ${x.start}–${x.end}`)
+    const arrive = `Érkezés: ${fmtDay(shift(first.date, -EVENT_LEAD_DAYS))} – ${fmtDay(shift(first.date, -1))}, vagy ${fmtDay(first.date)} ${fmtHM(mins(first.start) - EVENT_LAND_BEFORE_MIN)}-ig leszállva`
+    const mk = (key: string, name: string, list: Trip[], home: string): Row => {
+      const { n, avg } = blend(list, seed, total)
+      const best = cheapest(list.filter(isLive))
+      const delta = best ? (total(best) - avg) / avg : null
+      const t = tier(delta, false)
+      if (delta != null && delta < 0) alerts.push({ label: name, trip: best!, delta, tier: t })
+      return {
+        key,
+        name,
+        note: shows.join(' · '),
+        targets: [arrive, home],
+        avgCents: avg,
+        avgAdultCents: blend(list, seed / famSize, (q) => q.priceCents).avg,
+        n,
+        best,
+        delta,
+        tier: t,
+        history: list,
+        sniper: false,
+        event: true,
+        caveat: best ? eventCaveat(best, ev) : undefined,
+      }
+    }
+    const solo = mk(
+      `ev-${ev.key}`,
+      ev.name,
+      famAll.filter((t) => eventOK(t, ev)),
+      `Haza: ${fmtDay(shift(last.date, 1))} – ${fmtDay(shift(last.date, EVENT_STAY_DAYS))}`,
+    )
+    events.push(solo)
+    if (c) {
+      const both = mk(
+        `ev-${ev.key}-camp`,
+        `${ev.name} + tábor`,
+        famAll.filter((t) => eventCampOK(t, ev)),
+        `Haza: ${fmtDay(c.end)} vagy ${fmtDay(shift(c.end, 1))}, a tábor után`,
+      )
+      const summer = family.find((r) => r.key === 'summer')
+      const sameCamp = W.find((w) => w.key === 'summer')?.camp?.start === c.start
+      if (solo.best && sameCamp && summer?.best) both.separateCents = total(solo.best) + total(summer.best)
+      events.push(both)
+    }
+  }
 
   // Grandparents: Hungarian long weekends share one pooled average.
   const LW = gpWeekends(today, shift(today, 330)).slice(0, 8)
@@ -645,6 +798,8 @@ export function computeBoard(trips: Trip[], legs: Leg[], s: FareSettings, today:
     today,
     windows: W,
     family,
+    events,
+    eventDefs: evs,
     supers,
     superCutoff: cutoff,
     grandparents,
@@ -663,6 +818,8 @@ export function windowLabel(t: Trip, board: Board): string {
     return lw ? `Hosszú hétvége ${fmtShort(lw.start)} – ${fmtShort(lw.end)}` : isGpWeekend(t) ? 'Hétvége' : 'Egyéb dátum'
   }
   const names: Record<string, string> = Object.fromEntries(W.map((w) => [w.key, w.name]))
+  const evNames = board.eventDefs.flatMap((ev) => (eventCampOK(t, ev) ? [`${ev.name} + tábor`] : eventOK(t, ev) ? [ev.name] : []))
+  if (evNames.length) return evNames.join(', ')
   const ks = windowsFor(t, W).map((k) => names[k])
   if (t.outDate >= W[0].start && t.outDate <= W[0].end) ks.unshift(names.next4)
   if (isFamWeekend(t, W)) ks.push('Hétvége')
