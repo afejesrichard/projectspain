@@ -247,12 +247,39 @@ describe('parseExpensesFile — multi-receipt and duplicates', () => {
     expect(res.receipts[1].errors.map((e) => e.code)).toContain('duplicate-id')
   })
 
-  it('rejects an id that already exists in the store', () => {
+  // CONTRACT [EXP-05]: a stored @id is flagged for the skip-or-overwrite
+  // question, not rejected, so an amended receipt can replace the stored one.
+  it('flags an id that already exists in the store instead of rejecting it', () => {
     const res = parseExpensesFile(fixture, { existingIds: new Set(['20260830-lidl-01']) })
     if (!res.ok) throw new Error('file should parse')
-    expect(res.receipts[0].status).toBe('invalid')
-    if (res.receipts[0].status !== 'invalid') return
-    expect(res.receipts[0].errors.map((e) => e.code)).toContain('duplicate-id')
+    const r = res.receipts[0]
+    if (r.status !== 'valid') throw new Error('an amended receipt must stay valid')
+    expect(r.exists).toBe(true)
+    expect(r.record.id).toBe('20260830-lidl-01')
+  })
+
+  it('does not flag a new id, with or without a store', () => {
+    for (const opts of [{}, { existingIds: new Set(['some-other-id']) }]) {
+      const res = parseExpensesFile(fixture, opts)
+      if (!res.ok || res.receipts[0].status !== 'valid') throw new Error('fixture must parse')
+      expect(res.receipts[0].exists).toBe(false)
+    }
+  })
+
+  it('carries the amended content of a stored id, verbatim', () => {
+    const amended = MINIMAL.replace('2 coffees', '3 coffees')
+    expect(amended).not.toBe(MINIMAL)
+    const res = parseExpensesFile(wrap(amended), { existingIds: new Set(['20260830-bar-01']) })
+    if (!res.ok || res.receipts[0].status !== 'valid') throw new Error('amendment must parse')
+    expect(res.receipts[0].exists).toBe(true)
+    expect(res.receipts[0].record.rawXml).toBe(amended.trim())
+  })
+
+  it('still rejects a duplicate id within the file when that id is also stored', () => {
+    const res = parseExpensesFile(wrap(MINIMAL + '\n' + MINIMAL), { existingIds: new Set(['20260830-bar-01']) })
+    if (!res.ok) throw new Error('file should parse')
+    expect(res.receipts[0].status).toBe('valid')
+    expect(res.receipts[1].status).toBe('invalid')
   })
 })
 
@@ -357,12 +384,10 @@ describe('parseExpensesFile — state fee (tasa 790, 1 Sep 2026 revision)', () =
     expect(xml).toContain(rec.rawXml)
   })
 
-  it('still rejects a second import of the same @id (the only applicable duplicate rule)', () => {
+  it('still flags a second import of the same @id (the only applicable duplicate rule)', () => {
     const res = parseExpensesFile(tasa, { existingIds: new Set(['20260901-policia-01']) })
-    if (!res.ok) throw new Error('file should parse')
-    expect(res.receipts[0].status).toBe('invalid')
-    if (res.receipts[0].status !== 'invalid') return
-    expect(res.receipts[0].errors.map((e) => e.code)).toContain('duplicate-id')
+    if (!res.ok || res.receipts[0].status !== 'valid') throw new Error('fixture must parse')
+    expect(res.receipts[0].exists).toBe(true)
   })
 })
 
@@ -396,12 +421,10 @@ describe('buildExportXml — round-trip contract', () => {
     expect(xml).toContain('<period from="2026-08-01" to="2026-08-31"/>')
     expect(xml).toContain(rec.rawXml)
 
-    // Re-importing the export must reject every receipt as a duplicate id.
+    // Re-importing the export must flag every receipt as already stored.
     const back = parseExpensesFile(xml, { existingIds: new Set([rec.id]) })
-    if (!back.ok) throw new Error('export should parse')
-    expect(back.receipts[0].status).toBe('invalid')
-    if (back.receipts[0].status !== 'invalid') return
-    expect(back.receipts[0].errors.map((e) => e.code)).toContain('duplicate-id')
+    if (!back.ok || back.receipts[0].status !== 'valid') throw new Error('export should parse')
+    expect(back.receipts[0].exists).toBe(true)
 
     // And without the store, the re-imported element is byte-identical.
     const again = parseExpensesFile(xml)

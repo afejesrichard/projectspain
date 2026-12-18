@@ -63,7 +63,8 @@ Every file is one `<expenses>` container holding one or more `<receipt>` element
 - `net` = `gross` minus the sum of `discount`; `total` = sum of item `net`. The generator writes `<reconciliation status="ok|mismatch">` and states the difference when it does not add up (rounding lines happen).
 - VAT letters are kept as printed. `by-vat/class` carries `@rate` (Spain: A 4%, B 10%, C 21%, confirmed on the Lidl slip). When the receipt prints an IVA table, `@base` and `@tax` hold the printed net and tax per class, the element value is the gross, and `by-vat/@source="printed"`; otherwise the generator computes the gross per class from item classes and sets `@source="computed"`.
 - Inferred values carry `source` and, when not certain, `confidence`.
-- Duplicate check on import: reject same `@id`; warn on same `nif` plus `receipt-number`.
+- Duplicate check on import: a file never holds the same `@id` twice; an `@id` already in the store is skipped unless the user chooses to overwrite, which replaces the stored receipt whole; warn on same `nif` plus `receipt-number`.
+- Amending a stored receipt: re-issue it with the same `@id` and the corrected content, import it, and choose overwrite.
 - UTF-8 throughout.
 
 ## Free-text entry
@@ -89,7 +90,7 @@ Input: "Two coffees and two croissants at the bar on Marina, 7.40, cash, this mo
 
 ## What the app subpage needs to do
 
-1. Import: parse, check `version="1"`, read `reconciliation`, reject duplicate ids, store each `<receipt>` element verbatim alongside indexed fields (id, datetime, merchant name, total, source).
+1. Import: parse, check `version="1"`, read `reconciliation`, reject duplicate ids within the file, offer skip or overwrite for an id already stored, store each `<receipt>` element verbatim alongside indexed fields (id, datetime, merchant name, total, source).
 2. List: receipts by date with merchant and total; tap to see lines.
 3. Export: pick a date range, emit one `<expenses>` container with `<period>` and the stored receipt elements unchanged. No aggregation in the app; that is Claude's job on the way back.
 

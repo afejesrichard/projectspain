@@ -71,6 +71,10 @@ function monthRange(offset: number): { from: string; to: string } {
   return { from: iso(first), to: iso(last) }
 }
 
+function receiptLabel(r: Pick<Receipt, 'merchantName' | 'localDate' | 'totalCents' | 'currency'>): string {
+  return `${r.merchantName} · ${fmtLocalDate(r.localDate)} · ${formatCents(r.totalCents)} ${r.currency}`
+}
+
 // --- Import plan -------------------------------------------------------------
 interface PlanEntry {
   index: number
@@ -83,11 +87,14 @@ interface PlanEntry {
   // user choices
   override: boolean // "import anyway" despite warnings
   nifImport: boolean // import despite nif + receipt-number match (default: skip)
+  // The stored receipt with the same @id, as it is now; null when the id is new.
+  existing: string | null
+  overwrite: boolean // replace the stored receipt (default: skip)
 }
 
 interface ImportOutcome {
   label: string
-  outcome: 'imported' | 'skipped' | 'rejected'
+  outcome: 'imported' | 'overwritten' | 'skipped' | 'rejected'
   reason: string | null
 }
 
@@ -96,6 +103,7 @@ export function Expenses() {
   const receipts = useReceipts((s) => s.receipts)
   const loading = useReceipts((s) => s.loading)
   const importReceipt = useReceipts((s) => s.importReceipt)
+  const overwriteReceipt = useReceipts((s) => s.overwriteReceipt)
 
   // --- filters ---
   const [preset, setPreset] = useState<RangePreset>('all')
@@ -176,29 +184,36 @@ export function Expenses() {
           record: null,
           override: false,
           nifImport: false,
+          existing: null,
+          overwrite: false,
         }
       }
       const rec = r.record
+      const stored = r.exists ? receipts.find((x) => x.id === rec.id) : undefined
       // CONTRACT [EXP-05]: the nif + receipt-number warn rule applies only when
       // BOTH values exist. The !! guards make a receipt with no nif (state fee,
       // tasa 790) or with only a non-receipt-number reference (e.g. type="nrc")
       // skip this rule silently — no false duplicate warning, no null === null
       // match, no crash — while the @id rule still applies at parse time and at
       // the primary key. Must survive rewrites.
+      // The stored receipt with this same @id is left out: an amendment keeps
+      // its own NIF and number, and that case is the overwrite question below.
       const nifDup =
         !!rec.nif &&
         !!rec.receiptNumber &&
-        receipts.some((x) => x.nif === rec.nif && x.receiptNumber === rec.receiptNumber)
+        receipts.some((x) => x.id !== rec.id && x.nif === rec.nif && x.receiptNumber === rec.receiptNumber)
       return {
         index: r.index,
         id: rec.id,
-        label: `${rec.merchantName} · ${fmtLocalDate(rec.localDate)} · ${formatCents(rec.totalCents)} ${rec.currency}`,
+        label: receiptLabel(rec),
         errors: [],
         warnings: rec.warnings,
         nifDup,
         record: rec,
         override: false,
         nifImport: false,
+        existing: stored ? receiptLabel(stored) : null,
+        overwrite: false,
       }
     })
     setPlan(entries)
@@ -229,6 +244,17 @@ export function Expenses() {
         })
         continue
       }
+      // CONTRACT [EXP-05]: a stored receipt is replaced only when the user
+      // chose "Felülírom" for this very receipt. Skip is the default, and no
+      // other path overwrites. Must survive rewrites.
+      if (e.existing !== null && !e.overwrite) {
+        results.push({
+          label: e.label,
+          outcome: 'skipped',
+          reason: 'Ez az azonosító már szerepel a tárban (kihagyás választva).',
+        })
+        continue
+      }
       if (e.nifDup && !e.nifImport) {
         results.push({
           label: e.label,
@@ -243,6 +269,21 @@ export function Expenses() {
           outcome: 'skipped',
           reason: 'Számolási figyelmeztetés, nincs bejelölve az „importálás mindenképp”.',
         })
+        continue
+      }
+      if (e.existing !== null) {
+        const r = await overwriteReceipt(e.record)
+        if (r === 'overwritten') {
+          results.push({ label: e.label, outcome: 'overwritten', reason: `előtte: ${e.existing}` })
+        } else if (r === 'missing') {
+          results.push({
+            label: e.label,
+            outcome: 'rejected',
+            reason: 'a tárolt nyugtát közben törölték — importáld újra',
+          })
+        } else {
+          results.push({ label: e.label, outcome: 'rejected', reason: 'mentési hiba — próbáld újra' })
+        }
         continue
       }
       const r = await importReceipt(e.record)
@@ -420,6 +461,9 @@ export function Expenses() {
                   onNifChoice={(imp) =>
                     setPlan((p) => p!.map((x, j) => (j === i ? { ...x, nifImport: imp } : x)))
                   }
+                  onOverwriteChoice={(ow) =>
+                    setPlan((p) => p!.map((x, j) => (j === i ? { ...x, overwrite: ow } : x)))
+                  }
                 />
               ))}
               <button
@@ -452,11 +496,22 @@ export function Expenses() {
                       fontFamily: font.mono,
                       fontSize: 11,
                       fontWeight: 700,
-                      color: o.outcome === 'imported' ? color.sell : o.outcome === 'skipped' ? color.give : color.throw,
+                      color:
+                        o.outcome === 'imported' || o.outcome === 'overwritten'
+                          ? color.sell
+                          : o.outcome === 'skipped'
+                            ? color.give
+                            : color.throw,
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {o.outcome === 'imported' ? 'IMPORTÁLVA' : o.outcome === 'skipped' ? 'KIHAGYVA' : 'ELUTASÍTVA'}
+                    {o.outcome === 'imported'
+                      ? 'IMPORTÁLVA'
+                      : o.outcome === 'overwritten'
+                        ? 'FELÜLÍRVA'
+                        : o.outcome === 'skipped'
+                          ? 'KIHAGYVA'
+                          : 'ELUTASÍTVA'}
                   </span>
                   <span style={{ minWidth: 0 }}>
                     {o.label}
@@ -552,13 +607,15 @@ function PlanRow({
   entry,
   onToggleOverride,
   onNifChoice,
+  onOverwriteChoice,
 }: {
   entry: PlanEntry
   onToggleOverride: () => void
   onNifChoice: (imp: boolean) => void
+  onOverwriteChoice: (overwrite: boolean) => void
 }) {
   const status = entry.record
-    ? entry.warnings.length > 0 || entry.nifDup
+    ? entry.warnings.length > 0 || entry.nifDup || entry.existing !== null
       ? { word: 'FIGYELMEZTETÉS', tone: color.give }
       : { word: 'RENDBEN', tone: color.sell }
     : { word: 'HIBÁS', tone: color.throw }
@@ -589,6 +646,18 @@ function PlanRow({
           <input type="checkbox" checked={entry.override} onChange={onToggleOverride} />
           Importálás mindenképp
         </label>
+      )}
+      {entry.existing !== null && entry.record && (
+        <div style={{ marginTop: 7 }}>
+          <div style={{ color: color.mutedInk }}>
+            ⚠ Ez az azonosító már szerepel a tárban: {entry.existing}. A felülírás a tárolt nyugtát teljes
+            egészében erre cseréli, a régi változat nem marad meg.
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+            <Chip active={!entry.overwrite} onClick={() => onOverwriteChoice(false)}>Kihagyom</Chip>
+            <Chip active={entry.overwrite} onClick={() => onOverwriteChoice(true)}>Felülírom</Chip>
+          </div>
+        </div>
       )}
       {entry.nifDup && entry.record && (
         <div style={{ marginTop: 7 }}>

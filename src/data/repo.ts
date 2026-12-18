@@ -353,7 +353,8 @@ export async function insertNote(itemId: number, author: Person, body: string): 
 export type { NoteRow }
 
 // --- Receipts (Kiadások) ----------------------------------------------------
-// Rows are immutable: insert and delete only, never update.
+// A row is written whole: inserted, deleted, or replaced whole by an explicit
+// overwrite (replaceReceipt). No field is ever edited on its own.
 interface ReceiptRow {
   id: string
   raw_xml?: string
@@ -410,9 +411,10 @@ export async function fetchReceipts(): Promise<Receipt[]> {
 
 // CONTRACT: the receipt @id is unique across the store — the primary key
 // enforces it, a duplicate insert fails with 23505 and is reported as
-// rejected. A duplicate is never merged or overwritten.
-export async function insertReceipt(rec: ReceiptRecord): Promise<'imported' | 'duplicate'> {
-  const { error } = await supabase.from('receipts').insert({
+// rejected. A plain import never merges or overwrites; replacing a stored
+// receipt is a separate, explicit call (replaceReceipt).
+function receiptColumns(rec: ReceiptRecord) {
+  return {
     id: rec.id,
     raw_xml: rec.rawXml,
     datetime: rec.datetime,
@@ -428,12 +430,33 @@ export async function insertReceipt(rec: ReceiptRecord): Promise<'imported' | 'd
     item_count: rec.itemCount,
     search_text: rec.searchText,
     warnings: rec.warnings,
-  })
+  }
+}
+
+export async function insertReceipt(rec: ReceiptRecord): Promise<'imported' | 'duplicate'> {
+  const { error } = await supabase.from('receipts').insert(receiptColumns(rec))
   if (error) {
     if (error.code === '23505') return 'duplicate'
     throw error
   }
   return 'imported'
+}
+
+// CONTRACT [EXP-05]: the overwrite path, reached only when the user chose
+// "Felülírom" for this receipt on the import screen. One UPDATE replaces the
+// verbatim XML and every indexed column together, so the row can never hold a
+// mix of the old and the amended receipt, and imported_at moves to the time
+// of the amendment. Returns null when the row is gone (deleted meanwhile):
+// the caller reports that instead of quietly inserting.
+export async function replaceReceipt(rec: ReceiptRecord): Promise<Receipt | null> {
+  const { data, error } = await supabase
+    .from('receipts')
+    .update({ ...receiptColumns(rec), imported_at: new Date().toISOString() })
+    .eq('id', rec.id)
+    .select(RECEIPT_LIGHT_COLUMNS)
+    .maybeSingle()
+  if (error) throw error
+  return data ? rowToReceipt(data as ReceiptRow) : null
 }
 
 export async function deleteReceipt(id: string): Promise<void> {
