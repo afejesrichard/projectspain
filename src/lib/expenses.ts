@@ -55,7 +55,9 @@ export interface ReceiptRecord {
 }
 
 export type ParsedReceipt =
-  | { status: 'valid'; index: number; id: string | null; record: ReceiptRecord }
+  // `exists`: the @id is already in the store. Not an error — the import
+  // screen offers skip (default) or an explicit overwrite (CONTRACT [EXP-05]).
+  | { status: 'valid'; index: number; id: string | null; record: ReceiptRecord; exists: boolean }
   | { status: 'invalid'; index: number; id: string | null; errors: Problem[] }
 
 export type ParseFileResult =
@@ -489,9 +491,6 @@ function parseReceipt(
   if (id && seenIds.has(id)) {
     errors.push({ code: 'duplicate-id', message: `Ismétlődő azonosító a fájlban: ${id}.` })
   }
-  if (id && existingIds?.has(id)) {
-    errors.push({ code: 'duplicate-id', message: `Már létező azonosító: ${id}.` })
-  }
   if (id) seenIds.add(id)
 
   if (errors.length > 0) {
@@ -534,7 +533,10 @@ function parseReceipt(
     searchText: [merchantName, ...itemNames].join(' ').toLowerCase(),
     warnings,
   }
-  return { status: 'valid', index, id, record }
+  // CONTRACT [EXP-05]: an @id already in the store is flagged, not rejected,
+  // so a corrected receipt can replace the stored one. Nothing is overwritten
+  // here: the flag only lets the import screen ask, and skip is the default.
+  return { status: 'valid', index, id, record, exists: !!id && !!existingIds?.has(id) }
 }
 
 // --- Export -----------------------------------------------------------------

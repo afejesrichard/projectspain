@@ -21,7 +21,15 @@ interface ReceiptsState {
   // NOT optimistic: duplicate detection must be authoritative, so the
   // per-receipt result waits for the database.
   importReceipt: (rec: ReceiptRecord) => Promise<'imported' | 'duplicate' | 'error'>
+  // Replaces a stored receipt with an amended one of the same @id. Only ever
+  // called for a receipt the user explicitly chose to overwrite.
+  overwriteReceipt: (rec: ReceiptRecord) => Promise<'overwritten' | 'missing' | 'error'>
   removeReceipt: (id: string) => Promise<boolean>
+}
+
+// An overwritten receipt keeps its place in the list; a new one goes on top.
+function upsertById(list: Receipt[], row: Receipt): Receipt[] {
+  return list.some((r) => r.id === row.id) ? list.map((r) => (r.id === row.id ? row : r)) : [row, ...list]
 }
 
 const EMPTY = { loading: true, loaded: false, receipts: [] as Receipt[] }
@@ -73,6 +81,21 @@ export const useReceipts = create<ReceiptsState>((set) => ({
     }
   },
 
+  overwriteReceipt: async (rec) => {
+    // Not optimistic, like import: the list shows the row the database returned.
+    try {
+      const row = await repo.replaceReceipt(rec)
+      if (!row) {
+        set((s) => ({ receipts: s.receipts.filter((r) => r.id !== rec.id) }))
+        return 'missing'
+      }
+      set((s) => ({ receipts: upsertById(s.receipts, row) }))
+      return 'overwritten'
+    } catch {
+      return 'error'
+    }
+  },
+
   removeReceipt: async (id) => {
     // Not optimistic either: after deletion the same @id may be imported
     // again, so the UI must reflect the database's truth, not a guess.
@@ -107,9 +130,10 @@ function subscribeReceipts(): () => void {
           const oldId = (payload.old as { id?: string }).id
           return { receipts: s.receipts.filter((r) => r.id !== oldId) }
         }
-        // Receipts are immutable: only INSERTs arrive. The light mapper
-        // ignores raw_xml, so payload size is irrelevant here.
+        // INSERT, or UPDATE when a receipt was overwritten on another device.
+        // The light mapper ignores raw_xml, so payload size is irrelevant here.
         const row = rowToReceipt(payload.new as unknown as ReceiptRow)
+        if (payload.eventType === 'UPDATE') return { receipts: upsertById(s.receipts, row) }
         const exists = s.receipts.some((r) => r.id === row.id)
         return { receipts: exists ? s.receipts : [row, ...s.receipts] }
       })

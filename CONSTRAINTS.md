@@ -34,14 +34,19 @@ Rules that must survive any later rewrite. Each is marked in code with a
 
 - **CONTRACT [EXP-05]** — duplicate detection is by receipt `@id`, and by
   merchant tax id (NIF) plus receipt number only when both exist. The `@id` is
-  unique across the store: a duplicate-id import is rejected, never merged or
-  overwritten. A NIF and receipt-number match only warns, and is skipped by
-  default. `reference/@type` is an open set: it is never validated, restricted
+  unique across the store: a second receipt with a stored `@id` never creates a
+  second row and is never merged. It is skipped by default; the stored receipt
+  is replaced only when the user chooses overwrite for that receipt on the
+  import screen, and then the whole row (verbatim XML and every indexed
+  column) is replaced in one update, so EXP-01 holds for the amended text. A
+  duplicate `@id` inside one file is still rejected. A NIF and receipt-number
+  match only warns, and is skipped by default. `reference/@type` is an open set: it is never validated, restricted
   or remapped, and a non-receipt-number reference (e.g. `nrc`) never feeds the
   NIF rule. Enforced by the `receipts` primary key
   (`supabase/migrations/0007_receipts.sql`), `src/data/repo.ts`
-  (`insertReceipt`, 23505 → rejected), `src/lib/expenses.ts` and
-  `src/screens/Expenses.tsx` (the NIF warning).
+  (`insertReceipt`, 23505 → rejected; `replaceReceipt`, the only overwrite
+  path), `src/lib/expenses.ts` and `src/screens/Expenses.tsx` (the overwrite
+  choice and the NIF warning).
 
 ## Photos
 

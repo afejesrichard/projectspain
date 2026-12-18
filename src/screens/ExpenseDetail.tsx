@@ -40,7 +40,9 @@ export function ExpenseDetail() {
     return () => {
       alive = false
     }
-  }, [id])
+    // importedAt moves when the receipt is overwritten with an amended file,
+    // so the lines shown here follow the stored text.
+  }, [id, receipt?.importedAt])
 
   const doc = useMemo(() => {
     if (!raw) return null
