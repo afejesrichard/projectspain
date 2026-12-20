@@ -47,7 +47,7 @@ export const budgetHelp = {
     body: [
       'Minden sor a havi keretét és az eddig elköltött összeget mutatja. A sáv a felhasználás arányában telik, és pirosra vált, ha a sor túllépte a keretét.',
       'Egy sorra koppintva látszik, hogyan állt össze a keret, és mely nyugták számítanak bele.',
-      'Hogy egy nyugta tétele melyik sorba kerül, azt a tétel kategóriája dönti el. A forintos és a dolláros nyugták a hónap saját forint-, illetve dollárárfolyamán számítanak át. Amelyik pénznemhez nincs árfolyam, az a nyugta egyik összegbe sem számít bele, és a hónap nézet jelzi.',
+      'Hogy egy nyugta tétele melyik sorba kerül, azt a tétel kategóriája dönti el. Az ajándék és a ruha külön sort kap, az Egyéb sorba csak az kerül, ami máshová nem tartozik. A forintos és a dolláros nyugták a hónap saját forint-, illetve dollárárfolyamán számítanak át. Amelyik pénznemhez nincs árfolyam, az a nyugta egyik összegbe sem számít bele, és a hónap nézet jelzi.',
     ],
   },
   'month.running': {
