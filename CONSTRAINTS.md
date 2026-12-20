@@ -86,8 +86,17 @@ Rules that must survive any later rewrite. Each is marked in code with a
   exists in one place, the `budget_receipt_items` database function, which
   also scales item nets to the printed total and converts each currency at
   its own rate (BUG-FX01). Nothing else classifies receipt items. Enforced in
-  `supabase/migrations/0019_budget_currency_rates.sql` (the current
+  `supabase/migrations/0020_budget_gifts_clothes.sql` (the current
   definition).
+
+- **INVARIANT [BUD-03]**: gifts and clothes each have their own line and
+  never share `other` with anything else. An item that no earlier rule
+  claims maps to `gifts` when its `@sub` is `gifts` (or `gift`), to `clothes`
+  when it is `clothing` (or `clothes`), and only then to `other`, which keeps
+  the rest (language lessons, electronics, tobacco). Earlier rules still win:
+  a `kids` item stays on the kids line whatever its sub. The lines are rows
+  in `budget_lines`; a month without them shows the spend under "Keret
+  nélkül". Enforced in `supabase/migrations/0020_budget_gifts_clothes.sql`.
 
 - **INVARIANT [BUG-S01]**: a subscription receipt is counted on its auto
   line only, never also in Other. A receipt item with `sub="subscription"`
