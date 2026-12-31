@@ -96,16 +96,16 @@ export function ForUs() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 760 }}>
       <SectionTitle help={<WatchHelp id="watch.forus" />} count={recs?.length}>
-        {enough ? 'Nekünk ajánlva' : 'Most népszerű'}
+        {enough ? 'Picked for us' : 'Trending now'}
       </SectionTitle>
-      {!enough && <EmptyState title="Értékeljetek legalább három címet." hint="Addig a héten népszerű címek látszanak." />}
+      {!enough && <EmptyState title="Rate at least three titles." hint="Until then, this shows what is trending this week." />}
       {error ? (
         <TmdbProblem error={error} />
       ) : enough ? (
         !recs ? (
           <Loading />
         ) : recs.length === 0 ? (
-          <EmptyState title="Most nincs új ajánlat." />
+          <EmptyState title="No new suggestions right now." />
         ) : (
           recs.map((r) => <TmdbRow key={tmdbKey(r.kind, r.item.id)} item={r.item} kind={r.kind} note={r.reason} inLibrary={undefined} />)
         )

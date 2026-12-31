@@ -9,6 +9,7 @@ import {
   releasedSeasons,
   tmdbKey,
   tmdbTitle,
+  foreignOriginal,
   tmdbYear,
   type Kind,
   type MatchState,
@@ -35,6 +36,7 @@ interface TitleRow {
   tmdb_id: number | null
   kind: Kind
   title: string
+  original_title: string | null
   year: number | null
   genre: string
   description: string
@@ -68,6 +70,7 @@ function rowToTitle(r: TitleRow): WatchTitle {
     tmdbId: r.tmdb_id,
     kind: r.kind,
     title: r.title,
+    originalTitle: r.original_title ?? null,
     year: r.year,
     genre: r.genre ?? '',
     description: r.description ?? '',
@@ -132,7 +135,7 @@ const initial = () => ({
   notice: null as string | null,
 })
 
-const SAVE_FAILED = 'A változást nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.'
+const SAVE_FAILED = 'The change could not be saved. Check the connection and try again.'
 const PAGE = 1000
 
 async function fetchAll<T>(table: string, columns: string, order: string[]): Promise<T[] | null> {
@@ -171,7 +174,7 @@ const who = () => useSession.getState().actingAs
 function guard(): boolean {
   const s = useWatch.getState()
   if (s.ready) return true
-  useWatch.setState({ notice: 'Még töltődik a mentett állapot. Próbáld újra egy pillanat múlva.' })
+  useWatch.setState({ notice: 'Saved progress is still loading. Try again in a moment.' })
   return false
 }
 
@@ -278,6 +281,7 @@ export const useWatch = create<WatchState>((set, get) => ({
         tmdb_id: d.id,
         kind,
         title: tmdbTitle(d) || 'Untitled',
+        original_title: foreignOriginal(d),
         year: tmdbYear(d),
         genre: d.genres?.[0]?.name ?? '',
         description: d.overview ?? '',
@@ -292,7 +296,7 @@ export const useWatch = create<WatchState>((set, get) => ({
       .select('*')
       .single()
     if (error || !data) {
-      set({ notice: 'A címet nem sikerült hozzáadni. Próbáld újra.' })
+      set({ notice: 'The title could not be added. Try again.' })
       return null
     }
     const title = rowToTitle(data as TitleRow)
@@ -308,6 +312,8 @@ export const useWatch = create<WatchState>((set, get) => ({
     if (!t || !get().ready) return
     const patch: Partial<WatchTitle> = {}
     const row: Record<string, unknown> = {}
+    const original = foreignOriginal(d)
+    if (d.original_language && original !== t.originalTitle) (patch.originalTitle = original), (row.original_title = original)
     const poster = d.poster_path ?? null
     if (poster && poster !== t.posterPath) (patch.posterPath = poster), (row.poster_path = poster)
     const rating = d.vote_average ? Math.round(d.vote_average * 10) / 10 : null
@@ -336,10 +342,12 @@ export const useWatch = create<WatchState>((set, get) => ({
       row.tmdb_id = item.id
       row.kind = kind
       row.poster_path = item.poster_path ?? null
+      row.original_title = foreignOriginal(item)
       row.tmdb_rating = item.vote_average ? Math.round(item.vote_average * 10) / 10 : null
       patch.tmdbId = item.id
       patch.kind = kind
       patch.posterPath = item.poster_path ?? null
+      patch.originalTitle = foreignOriginal(item)
       patch.tmdbRating = row.tmdb_rating as number | null
     }
     const { error } = await supabase.from('watch_titles').update(row).eq('id', id)

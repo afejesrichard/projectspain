@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CinemaLockup } from './Brand'
 import { color, font } from '../../theme'
 import { useWatch } from '../../stores/watch'
 import { EmptyState, Skeleton } from '../../components/primitives'
@@ -9,6 +10,7 @@ import { tmdb } from '../../lib/tmdb'
 import {
   DEFAULT_FILTERS,
   compareTitles,
+  displayTitle,
   fmtEpisode,
   hasNewEpisodes,
   matchesFilters,
@@ -83,7 +85,7 @@ export function Library() {
   useScrollMemory('library', ready)
 
   if (!ready) {
-    if (error) return <EmptyState title="A könyvtárat nem sikerült betölteni." hint="Ellenőrizd a kapcsolatot, és nyisd meg újra." />
+    if (error) return <EmptyState title="The library could not be loaded." hint="Check the connection and open it again." />
     return loading ? (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <Skeleton w={220} h={30} />
@@ -99,11 +101,12 @@ export function Library() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <CinemaLockup size={36} tagline />
       <ul aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', margin: 0, padding: 0, listStyle: 'none' }}>
-        <Tally n={tally.all} label="cím" />
-        <Tally n={tally.watched} label="megnézve" />
-        <Tally n={tally.progress} label="folyamatban" />
-        <Tally n={tally.loved} label="imádtuk" />
+        <Tally n={tally.all} label="titles" />
+        <Tally n={tally.watched} label="watched" />
+        <Tally n={tally.progress} label="in progress" />
+        <Tally n={tally.loved} label="loved" />
       </ul>
 
       <UpNext rows={rows} />
@@ -113,57 +116,57 @@ export function Library() {
           type="search"
           value={filters.q}
           onChange={(e) => set('q', e.target.value)}
-          placeholder="Szűrés a könyvtárban"
-          aria-label="Szűrés a könyvtárban cím és leírás szerint"
+          placeholder="Filter the library"
+          aria-label="Filter the library by title and description"
           autoComplete="off"
           style={{ ...fieldStyle, flex: '1 1 200px' }}
         />
         <Segmented<TypeFilter>
-          label="Típus"
+          label="Type"
           value={filters.type}
           onChange={(v) => set('type', v)}
           options={[
-            { id: 'all', label: 'Mind' },
-            { id: 'movie', label: 'Filmek' },
-            { id: 'tv', label: 'Sorozatok' },
+            { id: 'all', label: 'All' },
+            { id: 'movie', label: 'Films' },
+            { id: 'tv', label: 'Series' },
           ]}
         />
-        <select aria-label="Állapot" value={filters.status} onChange={(e) => set('status', e.target.value as StatusFilter)} style={selectStyle}>
-          <option value="all">Bármely állapot</option>
-          <option value="todo">Nem kezdtük el</option>
-          <option value="progress">Folyamatban</option>
-          <option value="watched">Megnéztük</option>
+        <select aria-label="Status" value={filters.status} onChange={(e) => set('status', e.target.value as StatusFilter)} style={selectStyle}>
+          <option value="all">Any status</option>
+          <option value="todo">Not started</option>
+          <option value="progress">In progress</option>
+          <option value="watched">Watched</option>
         </select>
-        <select aria-label="Értékelés" value={filters.verdict} onChange={(e) => set('verdict', e.target.value as VerdictFilter)} style={selectStyle}>
-          <option value="all">Bármely értékelés</option>
-          <option value="love">Imádtuk</option>
-          <option value="like">Tetszett</option>
-          <option value="no">Nem tetszett</option>
-          <option value="none">Még nincs értékelés</option>
+        <select aria-label="Verdict" value={filters.verdict} onChange={(e) => set('verdict', e.target.value as VerdictFilter)} style={selectStyle}>
+          <option value="all">Any verdict</option>
+          <option value="love">Loved it</option>
+          <option value="like">Liked it</option>
+          <option value="no">Not for us</option>
+          <option value="none">No verdict yet</option>
         </select>
-        <select aria-label="Rendezés" value={filters.sort} onChange={(e) => set('sort', e.target.value as SortKey)} style={selectStyle}>
-          <option value="az">A–Z</option>
-          <option value="rt">Kritikusok szerint</option>
-          <option value="au">Közönség szerint</option>
-          <option value="year">Legújabb elöl</option>
+        <select aria-label="Sort" value={filters.sort} onChange={(e) => set('sort', e.target.value as SortKey)} style={selectStyle}>
+          <option value="az">A to Z</option>
+          <option value="rt">By critics</option>
+          <option value="au">By audience</option>
+          <option value="year">Newest first</option>
         </select>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <SectionTitle help={<WatchHelp id="watch.library" />}>
-          {shown.length === rows.length ? `Mind a ${rows.length} cím` : `${shown.length} / ${rows.length} cím`}
+          {shown.length === rows.length ? `All ${rows.length} titles` : `${shown.length} of ${rows.length} titles`}
         </SectionTitle>
         {filters.q.trim().length >= 2 && (
-          <Link to={`/neznivalo/kereses?q=${encodeURIComponent(filters.q.trim())}`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>
-            Keresés a TMDB-n is
+          <Link to={`/cinema/search?q=${encodeURIComponent(filters.q.trim())}`} style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 600 }}>
+            Search TMDB too
           </Link>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="A könyvtár még üres." hint="A Keresés fülön bármit hozzáadhatsz." />
+        <EmptyState title="The library is empty." hint="Add anything from the Search tab." />
       ) : shown.length === 0 ? (
-        <EmptyState title="Ezekre a szűrőkre nincs találat." />
+        <EmptyState title="Nothing matches these filters." />
       ) : (
         <div style={gridStyle}>
           {shown.map((r) => (
@@ -173,17 +176,17 @@ export function Library() {
       )}
 
       <footer style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 18px', paddingTop: 6, fontSize: 13, color: color.softInk }}>
-        {unmatched > 0 && <Link to="/neznivalo/egyeztetes">TMDB-párosítás: {unmatched} cím vár</Link>}
+        {unmatched > 0 && <Link to="/cinema/matching">TMDB matching: {unmatched} waiting</Link>}
         {removed.length > 0 && (
           <span>
-            {removed.length} eltávolított cím ·{' '}
+            {removed.length} removed ·{' '}
             <button type="button" onClick={() => removed.forEach((t) => restoreTitle(t.id))} style={btn.link}>
-              Visszaállítás
+              Restore
             </button>
           </span>
         )}
-        {unmatched === 0 && <Link to="/neznivalo/egyeztetes">TMDB-párosítás</Link>}
-        <Link to="/neznivalo/nevjegy">Névjegy és források</Link>
+        {unmatched === 0 && <Link to="/cinema/matching">TMDB matching</Link>}
+        <Link to="/cinema/about">About and sources</Link>
       </footer>
       <WatchNotice />
     </div>
@@ -249,14 +252,14 @@ function UpNext({ rows }: { rows: { t: WatchTitle; p: Progress }[] }) {
   if (!inProgress.length) return null
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SectionTitle help={<WatchHelp id="watch.upnext" />}>Következő rész</SectionTitle>
+      <SectionTitle help={<WatchHelp id="watch.upnext" />}>Up next</SectionTitle>
       <div className="mf-scroll-x" style={{ display: 'flex', gap: 10, margin: '0 -16px', padding: '0 16px 2px' }}>
         {inProgress.map(({ t, p }) => {
           const next = nextEpisode(t.seasons, seen[t.id])
           return (
             <Link
               key={t.id}
-              to={`/neznivalo/cim/${t.id}`}
+              to={`/cinema/title/${t.id}`}
               style={{
                 flex: '0 0 auto',
                 width: 232,
@@ -272,11 +275,11 @@ function UpNext({ rows }: { rows: { t: WatchTitle; p: Progress }[] }) {
             >
               <Cover title={t.title} seed={t.legacyId ?? String(t.tmdbId ?? t.id)} kind="tv" year={null} posterPath={t.posterPath} size="w154" radius={5} />
               <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
-                <div style={{ fontWeight: 600, fontSize: 13.5, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
-                <div style={{ fontFamily: font.mono, fontSize: 11.5, color: color.mutedInk }}>{next ? fmtEpisode(next.season, next.episode) : 'Naprakész'}</div>
+                <div style={{ fontWeight: 600, fontSize: 13.5, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayTitle(t)}</div>
+                <div style={{ fontFamily: font.mono, fontSize: 11.5, color: color.mutedInk }}>{next ? fmtEpisode(next.season, next.episode) : 'All caught up'}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: font.mono, fontSize: 11, color: color.softInk }}>
                   {p.total > 0 && <span>{p.done}/{p.total}</span>}
-                  {fresh[t.id] && <Tag tone={color.sell}>Új rész</Tag>}
+                  {fresh[t.id] && <Tag tone={color.sell}>New episode</Tag>}
                 </div>
               </div>
             </Link>

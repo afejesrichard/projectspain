@@ -9,6 +9,9 @@ import {
   posterUrl,
   scoreGrade,
   tmdbTitle,
+  tmdbDisplayTitle,
+  displayTitle,
+  seasonsLabel,
   tmdbYear,
   type Kind,
   type Progress,
@@ -139,17 +142,17 @@ export function TitleCard({ title: t, progress: p, onOpen }: { title: WatchTitle
       ? `${p.done}/${p.total}`
       : t.kind === 'tv'
         ? t.seasons.length
-          ? `${t.seasons.length} évad`
+          ? seasonsLabel(t.seasons.length)
           : ''
         : t.runtimeMin
           ? `${Math.floor(t.runtimeMin / 60)}:${String(t.runtimeMin % 60).padStart(2, '0')}`
           : ''
-  const state = p.status === 'watched' ? ', megnéztük' : p.status === 'progress' ? ', folyamatban' : ''
+  const state = p.status === 'watched' ? ', watched' : p.status === 'progress' ? ', in progress' : ''
   return (
     <Link
-      to={`/neznivalo/cim/${t.id}`}
+      to={`/cinema/title/${t.id}`}
       onClick={onOpen}
-      aria-label={`${t.title}${state}`}
+      aria-label={`${displayTitle(t)}${state}`}
       className="mf-card-cv"
       style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, color: 'inherit', textDecoration: 'none' }}
     >
@@ -179,7 +182,7 @@ export function TitleCard({ title: t, progress: p, onOpen }: { title: WatchTitle
         </Cover>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 12, lineHeight: 1.3, color: color.softInk }}>
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayTitle(t)}</span>
         {right && <span style={{ fontFamily: font.mono, fontSize: 11, color: color.mutedInk, whiteSpace: 'nowrap' }}>{right}</span>}
       </div>
     </Link>
@@ -191,6 +194,7 @@ export function TitleCard({ title: t, progress: p, onOpen }: { title: WatchTitle
 export function ResultRow({
   to,
   title,
+  coverTitle,
   kind,
   year,
   posterPath,
@@ -201,6 +205,8 @@ export function ResultRow({
 }: {
   to: string
   title: string
+  // the short title drawn on a generated cover, when `title` carries the original in brackets
+  coverTitle?: string
   kind: Kind
   year: number | null
   posterPath: string | null | undefined
@@ -212,7 +218,7 @@ export function ResultRow({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '68px minmax(0,1fr)', gap: 12, padding: 10, border: `1px solid ${color.line}`, borderRadius: 12, background: color.cardWhite }}>
       <Link to={to} aria-label={title} style={{ display: 'block' }}>
-        <Cover title={title} seed={seed} kind={kind} year={year} posterPath={posterPath} size="w154" radius={6} />
+        <Cover title={coverTitle ?? title} seed={seed} kind={kind} year={year} posterPath={posterPath} size="w154" radius={6} />
       </Link>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <Link to={to} style={{ color: color.ink, fontFamily: font.display, fontWeight: 700, fontSize: 16, lineHeight: 1.2, overflowWrap: 'anywhere' }}>
@@ -363,7 +369,7 @@ export function OfferActions({ kind, item, compact = false }: { kind: Kind; item
       const d = await tmdb.details(kind, item.id)
       await useWatch.getState().addFromTmdb(kind, d)
     } catch {
-      useWatch.setState({ notice: 'A címet nem sikerült hozzáadni. Próbáld újra.' })
+      useWatch.setState({ notice: 'The title could not be added. Try again.' })
     } finally {
       setBusy(false)
     }
@@ -373,10 +379,10 @@ export function OfferActions({ kind, item, compact = false }: { kind: Kind; item
   return (
     <>
       <button type="button" onClick={add} disabled={off} style={{ ...btn.primary, ...small, ...disabledStyle(off) }}>
-        {busy ? 'Hozzáadás…' : 'Hozzáadás'}
+        {busy ? 'Adding…' : 'Add'}
       </button>
       <button type="button" onClick={() => dismiss(kind, item.id)} disabled={off} style={{ ...btn.quiet, ...small, ...disabledStyle(off) }}>
-        Nem érdekel
+        Not interested
       </button>
     </>
   )
@@ -385,17 +391,18 @@ export function OfferActions({ kind, item, compact = false }: { kind: Kind; item
 // A TMDB list entry: marked when it is already in the library, offered with
 // Add and Not interested otherwise.
 export function TmdbRow({ item, kind, note, inLibrary }: { item: TmdbItem; kind: Kind; note?: string | null; inLibrary: WatchTitle | undefined }) {
-  const title = tmdbTitle(item)
+  const title = tmdbDisplayTitle(item)
   return (
     <ResultRow
-      to={inLibrary ? `/neznivalo/cim/${inLibrary.id}` : `/neznivalo/tmdb/${kind}/${item.id}`}
+      to={inLibrary ? `/cinema/title/${inLibrary.id}` : `/cinema/tmdb/${kind}/${item.id}`}
       title={title}
+      coverTitle={tmdbTitle(item)}
       kind={kind}
       year={tmdbYear(item)}
       posterPath={item.poster_path}
       seed={`${kind}-${item.id}`}
       note={note ?? clip(item.overview)}
-      tags={inLibrary ? <Tag tone={color.sell}>A könyvtárban</Tag> : item.vote_average ? <span>★ {item.vote_average.toFixed(1)}</span> : null}
+      tags={inLibrary ? <Tag tone={color.sell}>In the library</Tag> : item.vote_average ? <span>★ {item.vote_average.toFixed(1)}</span> : null}
     >
       {!inLibrary && <OfferActions kind={kind} item={item} compact />}
     </ResultRow>

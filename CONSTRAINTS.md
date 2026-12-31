@@ -114,7 +114,7 @@ Rules that must survive any later rewrite. Each is marked in code with a
   `budget_lines`. Enforced in `supabase/migrations/0011_budget_functions.sql`
   and `src/stores/budget.ts`.
 
-## Watch (Néznivaló)
+## Watch (Cinema Space)
 
 - **INVARIANT [WATCH-01]** — the TMDB key exists only as the `TMDB_API_KEY`
   secret of the `tmdb` Edge Function. The browser calls that function, never

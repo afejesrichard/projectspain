@@ -104,7 +104,7 @@ function tileContent(id: ModuleId, today: Date): TileContent {
   if (id === 'watch') {
     const w = readTile('watch')
     if (!w) return { figure: 'Könyvtár', sub: 'Filmek és sorozatok', dot: 'idle' }
-    return { figure: `${w.titles} cím`, sub: `${w.watched} megnézve${w.inProgress ? ` · ${w.inProgress} folyamatban` : ''}`, dot: w.inProgress ? 'live' : 'idle' }
+    return { figure: `${w.titles} titles`, sub: `${w.watched} watched${w.inProgress ? ` · ${w.inProgress} in progress` : ''}`, dot: w.inProgress ? 'live' : 'idle' }
   }
   const cached = readTile('moving')
   return cached

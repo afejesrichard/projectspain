@@ -43,7 +43,7 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
       ])
       return [
         { title: 'Friss filmek streamingen', items: recent.results ?? [] },
-        { title: 'Az elmúlt évből', items: older.results ?? [] },
+        { title: 'From the past year', items: older.results ?? [] },
       ]
     }
     const [airing, premiered] = await Promise.all([
@@ -52,7 +52,7 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
     ])
     return [
       { title: 'Most fut streamingen', items: airing.results ?? [] },
-      { title: 'Nemrég indult', items: premiered.results ?? [] },
+      { title: 'Recently premiered', items: premiered.results ?? [] },
     ]
   }
   if (s.kind === 'movie') {
@@ -68,7 +68,7 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
   ])
   return [
     { title: 'Most fut', items: airing.results ?? [] },
-    { title: 'Nemrég indult', items: premiered.results ?? [] },
+    { title: 'Recently premiered', items: premiered.results ?? [] },
   ]
 }
 
@@ -138,23 +138,23 @@ export function Browse() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 760 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <Segmented<Kind>
-          label="Típus"
+          label="Type"
           value={state.kind}
           onChange={(kind) => update({ kind, providers: [] })}
           options={[
-            { id: 'movie', label: 'Filmek' },
-            { id: 'tv', label: 'Sorozatok' },
+            { id: 'movie', label: 'Films' },
+            { id: 'tv', label: 'Series' },
           ]}
         />
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, fontSize: 13.5, fontWeight: 500, color: color.mutedInk, cursor: 'pointer' }}>
           <input type="checkbox" checked={state.streaming} onChange={(e) => update({ streaming: e.target.checked, providers: [] })} style={{ width: 18, height: 18, accentColor: color.keep }} />
-          Csak ami Spanyolországban streamelhető
+          Only what streams in Spain
         </label>
         <WatchHelp id="watch.browse" />
       </div>
 
       {state.streaming && services[state.kind].length > 0 && (
-        <div className="mf-scroll-x" role="group" aria-label="Szolgáltatók" style={{ display: 'flex', gap: 6, margin: '0 -16px', padding: '0 16px' }}>
+        <div className="mf-scroll-x" role="group" aria-label="Providers" style={{ display: 'flex', gap: 6, margin: '0 -16px', padding: '0 16px' }}>
           {services[state.kind].map((p) => {
             const on = state.providers.includes(p.provider_id)
             return (
@@ -175,7 +175,7 @@ export function Browse() {
           <Skeleton h={124} r={12} />
         </>
       ) : sections.every((s) => s.items.length === 0) ? (
-        <EmptyState title="Most nincs mit mutatni ezekkel a szűrőkkel." />
+        <EmptyState title="Nothing to show with these filters." />
       ) : (
         sections.map(
           (sec) =>

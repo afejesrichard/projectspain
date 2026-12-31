@@ -6,7 +6,7 @@ import { EmptyState, Skeleton } from '../../components/primitives'
 import { helpFor } from '../../components/Help'
 import { watchHelp } from '../../help/watch'
 import { tmdb, tmdbErrorText } from '../../lib/tmdb'
-import { KIND_LABEL, autoMatch, tmdbTitle, tmdbYear, type Kind, type TmdbItem, type WatchTitle } from '../../lib/watch'
+import { KIND_LABEL, autoMatch, displayTitle, tmdbDisplayTitle, tmdbTitle, tmdbYear, type Kind, type TmdbItem, type WatchTitle } from '../../lib/watch'
 import { Cover, SectionTitle, TmdbProblem, WatchNotice, btn, disabledStyle } from './shared'
 
 const WatchHelp = helpFor(watchHelp)
@@ -77,13 +77,13 @@ export function Review() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 760 }}>
       <header style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h1 style={{ margin: 0, fontFamily: font.display, fontWeight: 700, fontSize: 24 }}>TMDB-párosítás</h1>
+          <h1 style={{ margin: 0, fontFamily: font.display, fontWeight: 700, fontSize: 24 }}>TMDB matching</h1>
           <WatchHelp id="watch.review" />
         </div>
         <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', margin: 0, padding: 0, listStyle: 'none', fontFamily: font.mono, fontSize: 12.5, color: color.softInk }}>
-          <li>{matched} párosítva</li>
-          <li>{pending.length} vár</li>
-          <li>{review.length} ellenőrizendő</li>
+          <li>{matched} matched</li>
+          <li>{pending.length} waiting</li>
+          <li>{review.length} to review</li>
           <li>{skipped.length} kihagyva</li>
         </ul>
         {(pending.length > 0 || run) && (
@@ -91,7 +91,7 @@ export function Review() {
             {run ? (
               <>
                 <button type="button" onClick={() => (stop.current = true)} style={btn.quiet}>
-                  Leállítás
+                  Stop
                 </button>
                 <span role="status" style={{ fontFamily: font.mono, fontSize: 12.5, color: color.mutedInk }}>
                   {run.done} / {run.total}
@@ -99,7 +99,7 @@ export function Review() {
               </>
             ) : (
               <button type="button" onClick={start} style={btn.primary}>
-                Automatikus párosítás ({pending.length})
+                Match automatically ({pending.length})
               </button>
             )}
           </div>
@@ -108,9 +108,9 @@ export function Review() {
       </header>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <SectionTitle count={review.length}>Ellenőrizendő</SectionTitle>
+        <SectionTitle count={review.length}>To review</SectionTitle>
         {review.length === 0 ? (
-          <EmptyState title={pending.length ? 'Előbb futtasd az automatikus párosítást.' : 'Nincs ellenőrizendő cím.'} />
+          <EmptyState title={pending.length ? 'Run the automatic matching first.' : 'Nothing to review.'} />
         ) : (
           <>
             {review.slice(0, shown).map((t) => (
@@ -118,7 +118,7 @@ export function Review() {
             ))}
             {review.length > shown && (
               <button type="button" onClick={() => setShown((n) => n + PAGE)} style={{ ...btn.quiet, alignSelf: 'flex-start' }}>
-                Továbbiak ({review.length - shown})
+                More ({review.length - shown})
               </button>
             )}
           </>
@@ -127,15 +127,15 @@ export function Review() {
 
       {skipped.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <SectionTitle count={skipped.length}>Kihagyva</SectionTitle>
+          <SectionTitle count={skipped.length}>Skipped</SectionTitle>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {skipped.map((t) => (
               <li key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5 }}>
-                <Link to={`/neznivalo/cim/${t.id}`} style={{ color: color.ink, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {t.title}
+                <Link to={`/cinema/title/${t.id}`} style={{ color: color.ink, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {displayTitle(t)}
                 </Link>
                 <button type="button" onClick={() => void setMatch(t.id, t.kind, null, 'review')} style={{ ...btn.link, marginLeft: 'auto', flex: '0 0 auto' }}>
-                  Mégis párosítom
+                  Match after all
                 </button>
               </li>
             ))}
@@ -171,14 +171,14 @@ function ReviewRow({ title: t }: { title: WatchTitle }) {
     setBusy(true)
     const ok = await setMatch(t.id, kind, item)
     setBusy(false)
-    if (!ok) useWatch.setState({ notice: item ? 'Ez a TMDB-cím már szerepel a könyvtárban egy másik bejegyzésnél.' : 'A változást nem sikerült menteni.' })
+    if (!ok) useWatch.setState({ notice: item ? 'This TMDB title is already in the library under another entry.' : 'The change could not be saved.' })
   }
   const other: Kind = kind === 'movie' ? 'tv' : 'movie'
 
   return (
     <div style={{ border: `1px solid ${color.line}`, borderRadius: 12, background: color.cardWhite, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '2px 10px' }}>
-        <Link to={`/neznivalo/cim/${t.id}`} style={{ color: color.ink, fontFamily: font.display, fontWeight: 700, fontSize: 16 }}>
+        <Link to={`/cinema/title/${t.id}`} style={{ color: color.ink, fontFamily: font.display, fontWeight: 700, fontSize: 16 }}>
           {t.title}
         </Link>
         <span style={{ fontFamily: font.mono, fontSize: 11.5, color: color.softInk }}>
@@ -191,7 +191,7 @@ function ReviewRow({ title: t }: { title: WatchTitle }) {
       ) : !candidates ? (
         <Skeleton h={96} r={8} />
       ) : candidates.length === 0 ? (
-        <span style={{ fontSize: 13, color: color.softInk }}>Nincs jelölt ebben a kategóriában.</span>
+        <span style={{ fontSize: 13, color: color.softInk }}>No candidates in this category.</span>
       ) : (
         <div className="mf-scroll-x" style={{ display: 'flex', gap: 10 }}>
           {candidates.map((c) => (
@@ -200,11 +200,11 @@ function ReviewRow({ title: t }: { title: WatchTitle }) {
               type="button"
               disabled={busy}
               onClick={() => void pick(c)}
-              aria-label={`${tmdbTitle(c)} (${tmdbYear(c) ?? '?'}) kiválasztása`}
+              aria-label={`Pick ${tmdbTitle(c)} (${tmdbYear(c) ?? '?'})`}
               style={{ flex: '0 0 92px', width: 92, padding: 0, border: 'none', background: 'none', color: color.ink, cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 5, ...disabledStyle(busy) }}
             >
               <Cover title={tmdbTitle(c)} seed={`${kind}-${c.id}`} kind={kind} year={tmdbYear(c)} posterPath={c.poster_path} size="w154" radius={6} />
-              <span style={{ fontSize: 12, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{tmdbTitle(c)}</span>
+              <span style={{ fontSize: 12, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{tmdbDisplayTitle(c)}</span>
               <span style={{ fontFamily: font.mono, fontSize: 11, color: color.softInk }}>{tmdbYear(c) ?? '–'}</span>
             </button>
           ))}
@@ -212,10 +212,10 @@ function ReviewRow({ title: t }: { title: WatchTitle }) {
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
         <button type="button" disabled={busy} onClick={() => void pick(null)} style={btn.link}>
-          Kihagyás
+          Skip
         </button>
         <button type="button" onClick={() => setKind(other)} style={btn.link}>
-          Keresés a {other === 'movie' ? 'filmek' : 'sorozatok'} között
+          Search {other === 'movie' ? 'films' : 'series'} instead
         </button>
       </div>
     </div>

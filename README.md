@@ -16,7 +16,7 @@ when opened:
   second card for the one trip that also covers the camp when the two are
   close; the events are listed in `app_settings` under `fares.events`
   (`{ key, name, shows: [{ date, start, end, title }], seed_cents? }`).
-- **Néznivaló (Watch):** the household film and series library. Mark films and
+- **Cinema Space (Watch):** the household film and series library, in English, with its own small brand (`src/screens/watch/Brand.tsx`). Foreign titles show as "English title (Original title)". Mark films and
   episodes watched, see what is up next, give a shared verdict, check where a
   title streams in Spain, search TMDB, browse what is new, and get suggestions
   built from the verdicts. Posters, trailers, seasons and providers come from
@@ -75,14 +75,14 @@ sunset; their database tables remain but the app no longer uses them.)
 | `#/koltsegvetes/nyugtak/:id` | Receipt detail |
 | `#/hetvege` | Weekend: this weekend's family programs and warnings, written by the Thursday scan |
 | `#/repjegy` | Flights: BCN-BUD fare boards, deals and the trip log, fed by the Monday and Thursday scan |
-| `#/neznivalo` | Watch library: counters, up next, filters, cover grid |
-| `#/neznivalo/cim/:id` | Title detail: scores, verdict, seasons and episodes, trailer, where to watch |
-| `#/neznivalo/kereses` | One search box: the library first, then TMDB |
-| `#/neznivalo/uj` | New films and series, with the streaming-in-Spain filter |
-| `#/neznivalo/nekunk` | Recommendations from the loved and liked titles |
-| `#/neznivalo/tmdb/:kind/:tmdbId` | Detail of a title that is not in the library yet |
-| `#/neznivalo/egyeztetes` | TMDB matching review for imported titles |
-| `#/neznivalo/nevjegy` | About: TMDB and JustWatch attribution |
+| `#/cinema` | Watch library: counters, up next, filters, cover grid |
+| `#/cinema/title/:id` | Title detail: scores, verdict, seasons and episodes, trailer, where to watch |
+| `#/cinema/search` | One search box: the library first, then TMDB |
+| `#/cinema/new` | New films and series, with the streaming-in-Spain filter |
+| `#/cinema/for-us` | Recommendations from the loved and liked titles |
+| `#/cinema/tmdb/:kind/:tmdbId` | Detail of a title that is not in the library yet |
+| `#/cinema/matching` | TMDB matching review for imported titles |
+| `#/cinema/about` | About: TMDB and JustWatch attribution |
 | `#/koltozes` | Moving overview (the former dashboard) |
 | `#/leltar` | Inventory grid (filters + search) |
 | `#/leltar/:id` | Item detail (in-place editing) |
@@ -134,7 +134,7 @@ set it up once:
 1. Create a free TMDB account and request an API key (non-commercial use).
 2. In the Supabase dashboard, open Edge Functions, then Secrets, and add
    `TMDB_API_KEY` (either the v3 key or the v4 read token works).
-3. Open `#/neznivalo/egyeztetes` and run the automatic matching. Titles that
+3. Open `#/cinema/matching` and run the automatic matching. Titles that
    do not match exactly by title and year (within one year) wait there for a
    manual pick.
 

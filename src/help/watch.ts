@@ -1,94 +1,95 @@
 import type { HelpEntry } from './types'
 import { fmtAirDate } from '../lib/watch'
 
-// Help for the Watch module. Ships in the module's chunk.
+// Help for Cinema Space (the Watch module). Ships in the module's chunk.
 
 export const watchHelp = {
   'watch.library': {
-    title: 'A könyvtár',
+    title: 'The library',
     body: [
-      'Minden cím egy borító. A bal felső sarokban a Rotten Tomatoes kritikusi pontszáma, jobbra fent a pipa a megnézett címeket jelzi, jobbra lent a közös értékelésetek ikonja látszik. A folyamatban lévő sorozatok alján sáv mutatja, hol tartotok.',
-      'A plakátok a TMDB-ről érkeznek. Amelyik címhez nincs plakát, az a címből rajzolt színes borítót kapja.',
-      'A szűrők ezen az eszközön megmaradnak, amíg az alkalmazás nyitva van.',
+      'Every title is a cover. Top left is the Rotten Tomatoes critics score, the tick top right marks a watched title, and the icon bottom right is your shared verdict. A series in progress has a bar along the bottom showing how far you are.',
+      'Posters come from TMDB. A title without a poster gets a coloured cover drawn from its name.',
+      'Foreign films and series show their English title, with the original title in brackets.',
+      'Filters stay on this device for as long as the app is open.',
     ],
   },
   'watch.upnext': {
-    title: 'Következő rész',
+    title: 'Up next',
     body: [
-      'A megkezdett sorozatok, a legutóbb nézettel az elején, mindegyiknél az első még meg nem nézett résszel.',
-      'Az „Új rész” jelzés azt mutatja, hogy az utolsó megnézett részetek óta jelent meg új epizód.',
+      'The series you have started, most recently watched first, each with its first unwatched episode.',
+      'The "New episode" mark means an episode has come out since the last one you watched.',
     ],
   },
   'watch.verdict': {
-    title: 'Közös értékelés',
-    body: ['Címenként egy közös értékelés van: Imádtuk, Tetszett vagy Nem tetszett. Az éppen kijelölt gombra koppintva törölhető.', 'Az értékelésekből készülnek a Nekünk fül ajánlásai.'],
+    title: 'Shared verdict',
+    body: ['Each title has one verdict for the household: Loved it, Liked it or Not for us. Tap the selected button again to clear it.', 'The For us tab builds its suggestions from these verdicts.'],
   },
   'watch.episodes': {
-    title: 'Évadok és részek',
+    title: 'Seasons and episodes',
     body: [
-      'Egy részre koppintva megnézettnek jelölöd; még egy koppintás visszavonja. Az évad fejlécében egyszerre az egész évad jelölhető.',
-      'Egy sorozat akkor számít megnézettnek, ha minden megjelent része ki van pipálva, vagy az egész sorozatot megjelöltétek. Folyamatban van, ha csak néhány része van meg.',
-      'Az évadok és részek a TMDB-ből frissülnek: az új évadok maguktól megjelennek, a még le nem adott részek szaggatott jelölővel, a megjelenés napjával látszanak.',
-      'A másik telefonon tett jelölés néhány másodpercen belül itt is megjelenik, újratöltés nélkül.',
+      'Tap an episode to mark it watched; tap again to undo. The season header marks a whole season at once.',
+      'A series counts as watched when every released episode is ticked, or when you mark the whole series. It is in progress when only some are.',
+      'Seasons and episodes refresh from TMDB: new seasons appear on their own, and episodes that have not aired yet show a dashed marker with their air date.',
+      'A tick made on the other phone shows up here within a few seconds, without reloading.',
     ],
   },
   'watch.scores': (checkedOn: string | null): HelpEntry => ({
-    title: 'Pontszámok',
+    title: 'Scores',
     body: [
       fmtAirDate(checkedOn)
-        ? `A kritikusi és közönségpontszám a Rotten Tomatoes ekkori állapota: ${fmtAirDate(checkedOn)} Nem frissül magától; a cím szerkesztésénél átírható.`
-        : 'A kritikusi és közönségpontszám a Rotten Tomatoes egy korábbi állapota. Nem frissül magától; a cím szerkesztésénél átírható.',
-      'A TMDB értéke a TMDB felhasználóinak tízes skálán adott átlaga, ez naponta frissül.',
+        ? `The critics and audience scores are a Rotten Tomatoes snapshot from ${fmtAirDate(checkedOn)}. They do not refresh on their own; you can change them under Edit details.`
+        : 'The critics and audience scores are an earlier Rotten Tomatoes snapshot. They do not refresh on their own; you can change them under Edit details.',
+      'The TMDB figure is the average from TMDB users on a ten-point scale, and it refreshes daily.',
     ],
   }),
   'watch.providers': {
-    title: 'Hol nézhető',
-    body: ['A spanyolországi kínálat: előfizetéssel streamelhető, kölcsönözhető vagy megvásárolható. Az adatok a JustWatchtól származnak a TMDB-n keresztül, és naponta frissülnek.'],
+    title: 'Where to watch',
+    body: ['What is on offer in Spain: streaming with a subscription, rental or purchase. The data comes from JustWatch through TMDB and refreshes daily.'],
   },
   'watch.browse': {
-    title: 'Újdonságok',
+    title: 'New releases',
     body: [
-      'Friss és hamarosan érkező filmek, valamint most futó és nemrég indult sorozatok, amelyek még nincsenek a könyvtárban.',
-      'A kapcsolóval csak az látszik, ami Spanyolországban előfizetéssel streamelhető; alatta szolgáltatóra is szűrhetsz.',
-      'A „Nem érdekel” elrejti a címet innen és az ajánlások közül is. A címet megnyitva visszavonható.',
+      'Recent and upcoming films, plus series that are airing now or started recently, that are not in the library yet.',
+      'The switch narrows the list to what streams in Spain with a subscription; below it you can filter by provider.',
+      '"Not interested" hides the title here and in the suggestions. Open the title to undo it.',
     ],
   },
   'watch.forus': {
-    title: 'Nekünk ajánlva',
+    title: 'Picked for us',
     body: [
-      'Az ajánlások a saját értékeléseitekből készülnek: az Imádtuk, majd a Tetszett címekhez a TMDB hasonló címeket ad, ezeket összefésüljük.',
-      'Előrébb kerül, amit több kedvencetek is ajánl; egyenlőségnél a TMDB értékelése dönt. Minden ajánlat alatt látszik, melyik címetek miatt került ide.',
-      'Kimarad, ami már a könyvtárban van, amit elutasítottatok, és ami egy „Nem tetszett” címhez hasonlít.',
-      'Három értékelt cím alatt a héten népszerű címek látszanak helyette.',
+      'Suggestions come from your own verdicts: TMDB lists similar titles for everything you loved, then for what you liked, and the lists are merged.',
+      'A title suggested by several of your favourites ranks higher; ties go to the TMDB rating. Each suggestion shows which of your titles it came from.',
+      'Left out: anything already in the library, anything you dismissed, and anything similar to a title marked Not for us.',
+      'With fewer than three rated titles, this shows what is trending this week.',
     ],
   },
   'watch.review': {
-    title: 'TMDB-párosítás',
+    title: 'TMDB matching',
     body: [
-      'A régi listából átvett címeket egyszer össze kell kötni a TMDB megfelelő bejegyzésével: ettől lesz plakátjuk, előzetesük és élő évadlistájuk.',
-      'Az automatikus párosítás csak a biztos találatot fogadja el: pontosan egyező cím, azonos típus, és a megjelenés éve legfeljebb egy év eltéréssel. Minden más ide kerül ellenőrzésre.',
-      'Válaszd ki a helyes plakátot, vagy hagyd ki a címet. A kihagyott cím a színes borítójával a könyvtárban marad, és később is párosítható.',
-      'A párosítás bármikor újra futtatható: a már párosított címekhez nem nyúl.',
+      'Titles brought over from the old list need to be linked once to their TMDB entry. That is what gives them a poster, a trailer and a live season list.',
+      'Automatic matching accepts only a sure hit: the exact same title, the same type, and a release year within one year. Everything else lands here for a check.',
+      'Pick the right poster, or skip the title. A skipped title stays in the library with its coloured cover and can be matched later.',
+      'Matching can be run again at any time: it leaves matched titles alone.',
     ],
   },
   guide: {
-    title: 'Néznivaló: így működik',
+    title: 'Cinema Space: how it works',
     body: [
-      { heading: 'Mire való' },
-      'Közös film- és sorozatkönyvtár: mit néztetek meg, hol tartotok, mi tetszett, és mit érdemes legközelebb elindítani.',
-      { heading: 'A négy fül' },
+      { heading: 'What it is for' },
+      'A shared library of films and series: what you have watched, where you are, what you liked, and what to start next.',
+      { heading: 'The four tabs' },
       {
         list: [
-          'Könyvtár: a saját címeitek, szűrőkkel és a megkezdett sorozatok következő részével.',
-          'Keresés: egy mezőben a könyvtár és a TMDB teljes kínálata. A saját címek mindig elöl állnak.',
-          'Új: friss filmek és sorozatok, akár csak a Spanyolországban streamelhetők.',
-          'Nekünk: ajánlások az értékeléseitek alapján.',
+          'Library: your own titles, with filters and the next episode of every series you have started.',
+          'Search: one box for the library and everything on TMDB. Your own titles always come first.',
+          'New: fresh films and series, optionally only what streams in Spain.',
+          'For us: suggestions based on your verdicts.',
         ],
       },
-      { heading: 'Cím hozzáadása' },
-      'Bármelyik TMDB-találatnál a Hozzáadás gomb mindent kitölt: plakát, leírás, év, játékidő, évadok. Semmit sem kell begépelni.',
-      { heading: 'Honnan jönnek az adatok' },
-      'A plakátok, leírások, évadok, előzetesek és ajánlások a TMDB-ből, a „hol nézhető” adatok a JustWatchtól származnak. A részletek a Könyvtár alján, a Névjegy és források oldalon olvashatók.',
+      { heading: 'Adding a title' },
+      'On any TMDB result, the Add button fills in everything: poster, description, year, runtime, seasons. Nothing to type.',
+      { heading: 'Where the data comes from' },
+      'Posters, descriptions, seasons, trailers and suggestions come from TMDB; the where-to-watch data comes from JustWatch. Details are on the About and sources page, linked at the bottom of the Library.',
     ],
   },
 } satisfies Record<string, HelpEntry | ((d: never) => HelpEntry)>

@@ -1,5 +1,6 @@
 // Design tokens for Manifest — a shipping-desk palette, dark throughout.
-// The four disposition colours are the ONLY accents in the app.
+// The four disposition colours are the only accents in the hub; Cinema Space
+// carries one brand colour of its own, used for its mark and wordmark.
 
 export const color = {
   // Dark theme. The names keep their roles from the light design: `ink` is the
@@ -14,6 +15,9 @@ export const color = {
   sell: '#5CB683', // money green
   give: '#E0A64B', // amber: warm, generous
   throw: '#D08878', // muted brick-red, deliberately un-alarming
+
+  // Cinema Space brand violet: its mark and wordmark only.
+  cinema: '#A99BFF',
 
   // The navigation shell: one step darker than the page.
   shell: '#080C12',

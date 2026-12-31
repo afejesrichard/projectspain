@@ -12,6 +12,9 @@ import {
   posterUrl,
   progressOf,
   rankRecommendations,
+  foreignOriginal,
+  tmdbDisplayTitle,
+  displayTitle,
   releasedSeasons,
   tmdbKind,
   whereToWatch,
@@ -26,7 +29,7 @@ const seen = (...pairs: [number, number][]): Seen => Object.fromEntries(pairs.ma
 
 function title(patch: Partial<WatchTitle> = {}): WatchTitle {
   return {
-    id: 1, legacyId: null, tmdbId: null, kind: 'tv', title: 'Sample', year: 2020, genre: '', description: '',
+    id: 1, legacyId: null, tmdbId: null, kind: 'tv', title: 'Sample', originalTitle: null, year: 2020, genre: '', description: '',
     rtCritics: null, rtAudience: null, scoresCheckedOn: null, rtPath: null, runtimeMin: null, seasons: [], posterPath: null,
     tmdbRating: null, matchState: 'pending', watched: false, verdict: null, removedAt: null, createdAt: '2026-12-31T00:00:00Z',
     ...patch,
@@ -186,8 +189,8 @@ describe('rankRecommendations', () => {
   })
   it('says why each one appears', () => {
     const out = rankRecommendations(seeds, new Set())
-    expect(out[0].reason).toBe('Mert imádtátok: Ripley és még 1')
-    expect(out.find((r) => r.item.id === 4)!.reason).toBe('Mert tetszett: Lupin')
+    expect(out[0].reason).toBe('Because you loved: Ripley and 1 more')
+    expect(out.find((r) => r.item.id === 4)!.reason).toBe('Because you liked: Lupin')
   })
   it('never offers library, dismissed or disliked-adjacent titles', () => {
     const out = rankRecommendations(seeds, new Set(['tv:2', 'tv:3']))
@@ -197,5 +200,25 @@ describe('rankRecommendations', () => {
   it('keeps films and series with the same id apart', () => {
     const out = rankRecommendations([{ title: 'A Film', verdict: 'love', kind: 'movie', recs: [item(2)] }], new Set(['tv:2']))
     expect(out).toHaveLength(1)
+  })
+})
+
+describe('original titles', () => {
+  it('adds the original in brackets for a foreign title', () => {
+    const item: TmdbItem = { id: 1, title: 'Money Heist', original_title: 'La casa de papel', original_language: 'es' }
+    expect(foreignOriginal(item)).toBe('La casa de papel')
+    expect(tmdbDisplayTitle(item)).toBe('Money Heist (La casa de papel)')
+  })
+  it('leaves English-language titles alone', () => {
+    expect(foreignOriginal({ id: 2, name: 'Ripley', original_name: 'RIPLEY', original_language: 'en' })).toBeNull()
+  })
+  it('skips the brackets when the foreign title is used unchanged', () => {
+    const item: TmdbItem = { id: 3, name: 'Lupin', original_name: 'Lupin', original_language: 'fr' }
+    expect(foreignOriginal(item)).toBeNull()
+    expect(tmdbDisplayTitle(item)).toBe('Lupin')
+  })
+  it('formats a library title from its stored original', () => {
+    expect(displayTitle(title({ title: 'Elite', originalTitle: 'Élite' }))).toBe('Elite (Élite)')
+    expect(displayTitle(title({ title: 'Maid' }))).toBe('Maid')
   })
 })

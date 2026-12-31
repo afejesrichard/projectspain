@@ -4,13 +4,13 @@ import { color } from '../../theme'
 import { useWatch } from '../../stores/watch'
 import { EmptyState, Skeleton } from '../../components/primitives'
 import { tmdb, tmdbErrorText } from '../../lib/tmdb'
-import { VERDICTS, progressOf, tmdbKey, tmdbKind, type TmdbItem } from '../../lib/watch'
+import { VERDICTS, displayTitle, progressOf, tmdbKey, tmdbKind, type TmdbItem } from '../../lib/watch'
 import { ResultRow, SectionTitle, Tag, TmdbProblem, TmdbRow, WatchNotice, clip, fieldStyle, useLibraryIndex, useScrollMemory } from './shared'
 
 // One search box over the household's own library and everything on TMDB.
 // Library matches always come first, marked with their status and verdict.
 
-const STATUS_LABEL = { todo: 'Nem kezdtük el', progress: 'Folyamatban', watched: 'Megnéztük' } as const
+const STATUS_LABEL = { todo: 'Not started', progress: 'In progress', watched: 'Watched' } as const
 
 export function Search() {
   const [params, setParams] = useSearchParams()
@@ -69,28 +69,29 @@ export function Search() {
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Film vagy sorozat címe"
-        aria-label="Keresés a könyvtárban és a TMDB-n"
+        placeholder="Film or series title"
+        aria-label="Search the library and TMDB"
         autoComplete="off"
         autoFocus={!q}
         style={{ ...fieldStyle, height: 46, fontSize: 16 }}
       />
 
       {q.length < 2 ? (
-        <EmptyState title="Írj be legalább két betűt." />
+        <EmptyState title="Type at least two letters." />
       ) : (
         <>
           {mine.length > 0 && (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <SectionTitle count={mine.length}>A könyvtárban</SectionTitle>
+              <SectionTitle count={mine.length}>In the library</SectionTitle>
               {mine.map((t) => {
                 const p = progressOf(t, seen[t.id])
                 const verdict = VERDICTS.find((v) => v.id === t.verdict)
                 return (
                   <ResultRow
                     key={t.id}
-                    to={`/neznivalo/cim/${t.id}`}
-                    title={t.title}
+                    to={`/cinema/title/${t.id}`}
+                    title={displayTitle(t)}
+                    coverTitle={t.title}
                     kind={t.kind}
                     year={t.year}
                     posterPath={t.posterPath}
@@ -118,10 +119,10 @@ export function Search() {
                 <Skeleton h={124} r={12} />
               </>
             ) : others.length === 0 ? (
-              <EmptyState title={mine.length ? 'A TMDB-n nincs más találat.' : 'Nincs találat.'} />
+              <EmptyState title={mine.length ? 'Nothing else on TMDB.' : 'No results.'} />
             ) : (
               others.map(({ item, kind }) => (
-                <TmdbRow key={tmdbKey(kind, item.id)} item={item} kind={kind} inLibrary={undefined} note={dismissed[tmdbKey(kind, item.id)] ? 'Korábban: nem érdekel' : undefined} />
+                <TmdbRow key={tmdbKey(kind, item.id)} item={item} kind={kind} inLibrary={undefined} note={dismissed[tmdbKey(kind, item.id)] ? 'Earlier: not interested' : undefined} />
               ))
             )}
           </section>

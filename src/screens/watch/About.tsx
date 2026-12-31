@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CinemaLockup } from './Brand'
 import { color, font } from '../../theme'
 
 // Attribution the data sources require. TMDB's terms ask for its logo and the
@@ -13,7 +14,8 @@ export function About() {
   const h: React.CSSProperties = { margin: 0, fontFamily: font.mono, fontSize: 11.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: color.softInk }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 760 }}>
-      <h1 style={{ margin: 0, fontFamily: font.display, fontWeight: 700, fontSize: 24 }}>Névjegy és források</h1>
+      <CinemaLockup size={44} tagline />
+      <h1 style={{ margin: 0, fontFamily: font.display, fontWeight: 700, fontSize: 24 }}>About and sources</h1>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 style={h}>TMDB</h2>
@@ -27,28 +29,28 @@ export function About() {
         <p style={p} lang="en">
           This product uses the TMDB API but is not endorsed or certified by TMDB.
         </p>
-        <p style={p}>A plakátok, leírások, évad- és epizódadatok, előzetesek és ajánlások a The Movie Database-ből származnak. A képek a TMDB szerveréről töltődnek be.</p>
+        <p style={p}>Posters, descriptions, season and episode data, trailers and recommendations come from The Movie Database. Images load from TMDB's servers.</p>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 style={h}>JustWatch</h2>
         <p style={p}>
-          A „Hol nézhető Spanyolországban” adatok forrása a{' '}
+          The "Where to watch in Spain" data comes from{' '}
           <a href="https://www.justwatch.com/es" target="_blank" rel="noreferrer">
             JustWatch
           </a>
-          , a TMDB-n keresztül.
+          , through TMDB.
         </p>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h2 style={h}>Értékelések és előzetesek</h2>
-        <p style={p}>A kritikusi és közönségpontszámok a Rotten Tomatoes egy rögzített napi állapotát mutatják; a később hozzáadott címeknél a TMDB értékelése látszik. Az előzetesek a YouTube hivatalos beágyazott lejátszójában indulnak.</p>
+        <h2 style={h}>Scores and trailers</h2>
+        <p style={p}>Critic and audience scores are a Rotten Tomatoes snapshot from a fixed day; titles added later show the TMDB rating. Trailers play in YouTube's official embedded player.</p>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h2 style={h}>Használat</h2>
-        <p style={p}>Magáncélú, nem kereskedelmi alkalmazás egy háztartásnak. Nincs benne hirdetés, fizetés, elemzés vagy külső követőkód.</p>
+        <h2 style={h}>Use</h2>
+        <p style={p}>A private, non-commercial app for one household. No ads, payments, analytics or third-party trackers.</p>
       </section>
     </div>
   )

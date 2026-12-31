@@ -1,4 +1,4 @@
--- Néznivaló (Watch): the household's film and series library, a personal TV
+-- Cinema Space (Watch): the household's film and series library, a personal TV
 -- guide. Titles carry the shared verdict and watched flag; watched episodes
 -- are one row each. Everything else about a title (posters, trailers, season
 -- lists, where to watch) is read from TMDB through the `tmdb` edge function,

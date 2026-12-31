@@ -1,4 +1,4 @@
-// Néznivaló (Watch): types and the pure logic behind the library, the TMDB
+// Cinema Space (Watch): types and the pure logic behind the library, the TMDB
 // matching, "up next" and the recommendations. Nothing here touches the
 // network; src/lib/tmdb.ts and src/stores/watch.ts do.
 
@@ -13,6 +13,9 @@ export interface WatchTitle {
   tmdbId: number | null
   kind: Kind
   title: string
+  // the title in its own language, kept only for a foreign-language title
+  // whose original differs from the English one
+  originalTitle: string | null
   year: number | null
   genre: string
   description: string
@@ -38,12 +41,12 @@ export type Seen = Record<string, string>
 export const epKey = (season: number, episode: number) => `${season}:${episode}`
 
 export const VERDICTS: { id: Verdict; label: string }[] = [
-  { id: 'love', label: 'Imádtuk' },
-  { id: 'like', label: 'Tetszett' },
-  { id: 'no', label: 'Nem tetszett' },
+  { id: 'love', label: 'Loved it' },
+  { id: 'like', label: 'Liked it' },
+  { id: 'no', label: 'Not for us' },
 ]
 
-export const KIND_LABEL: Record<Kind, string> = { movie: 'Film', tv: 'Sorozat' }
+export const KIND_LABEL: Record<Kind, string> = { movie: 'Film', tv: 'Series' }
 
 // --- Progress ---------------------------------------------------------------
 
@@ -83,11 +86,15 @@ export function fmtRuntime(min: number | null): string | null {
   if (!min) return null
   const h = Math.floor(min / 60)
   const m = min % 60
-  return h ? `${h} ó ${m} p` : `${m} p`
+  return h ? `${h}h ${m}m` : `${m}m`
+}
+
+export function seasonsLabel(n: number): string {
+  return n === 1 ? '1 season' : `${n} seasons`
 }
 
 export function fmtEpisode(season: number, episode: number): string {
-  return `${season}. évad ${episode}. rész`
+  return `S${season} · E${episode}`
 }
 
 // --- Library filters and sorting --------------------------------------------
@@ -179,6 +186,7 @@ export interface TmdbItem {
   name?: string
   original_title?: string
   original_name?: string
+  original_language?: string
   release_date?: string
   first_air_date?: string
   poster_path?: string | null
@@ -258,6 +266,22 @@ export function logoUrl(path: string | null | undefined): string | null {
 export function tmdbTitle(i: TmdbItem): string {
   return i.title ?? i.name ?? ''
 }
+
+// The original-language title of a foreign film or series, or null when the
+// title is English-language or TMDB's English title is the original one.
+export function foreignOriginal(i: TmdbItem): string | null {
+  const original = (i.original_title ?? i.original_name ?? '').trim()
+  if (!original || !i.original_language || i.original_language === 'en') return null
+  return original.toLocaleLowerCase() === tmdbTitle(i).trim().toLocaleLowerCase() ? null : original
+}
+
+// "English title (Original title)" for foreign titles, the plain title otherwise.
+export function withOriginal(title: string, original: string | null | undefined): string {
+  return original ? `${title} (${original})` : title
+}
+
+export const displayTitle = (t: Pick<WatchTitle, 'title' | 'originalTitle'>) => withOriginal(t.title, t.originalTitle)
+export const tmdbDisplayTitle = (i: TmdbItem) => withOriginal(tmdbTitle(i), foreignOriginal(i))
 
 export function tmdbYear(i: TmdbItem): number | null {
   const d = i.release_date || i.first_air_date
@@ -427,8 +451,8 @@ export function rankRecommendations(seeds: Seed[], excluded: Set<string>): Recom
   const out = [...byKey.values()]
   for (const r of out) {
     const first = r.seeds[0]
-    const more = r.seeds.length > 1 ? ` és még ${r.seeds.length - 1}` : ''
-    r.reason = `${r.loved > 0 ? 'Mert imádtátok' : 'Mert tetszett'}: ${first}${more}`
+    const more = r.seeds.length > 1 ? ` and ${r.seeds.length - 1} more` : ''
+    r.reason = `${r.loved > 0 ? 'Because you loved' : 'Because you liked'}: ${first}${more}`
   }
   return out.sort(
     (a, b) => b.seeds.length - a.seeds.length || b.loved - a.loved || (b.item.vote_average ?? 0) - (a.item.vote_average ?? 0),
@@ -443,7 +467,7 @@ export function isoDaysFrom(days: number, d = new Date()): string {
   return isoToday(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
 }
 
-const DATE_FMT = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' })
+const DATE_FMT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
 
 export function fmtAirDate(iso: string | null | undefined): string | null {
   if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null

@@ -50,10 +50,10 @@ async function call<T>(path: string, params: Params = {}): Promise<T> {
 
 export function tmdbErrorText(e: unknown): string {
   const code = e instanceof TmdbError ? e.code : 'UNAVAILABLE'
-  if (code === 'TMDB_KEY_MISSING') return 'A TMDB-kulcs még nincs beállítva.'
-  if (code === 'TMDB_KEY_REJECTED') return 'A TMDB elutasította a kulcsot.'
-  if (code === 'NOT_FOUND') return 'Ezt a címet a TMDB nem ismeri.'
-  return 'A TMDB most nem érhető el.'
+  if (code === 'TMDB_KEY_MISSING') return 'The TMDB key is not set up yet.'
+  if (code === 'TMDB_KEY_REJECTED') return 'TMDB rejected the key.'
+  if (code === 'NOT_FOUND') return 'TMDB does not know this title.'
+  return 'TMDB is not reachable right now.'
 }
 
 export const tmdb = {

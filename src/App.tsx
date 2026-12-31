@@ -141,14 +141,14 @@ export default function App() {
           </Route>
 
           <Route element={<WatchModule />}>
-            <Route path="/neznivalo" element={<WatchLibrary />} />
-            <Route path="/neznivalo/kereses" element={<WatchSearch />} />
-            <Route path="/neznivalo/uj" element={<WatchBrowse />} />
-            <Route path="/neznivalo/nekunk" element={<WatchForUs />} />
-            <Route path="/neznivalo/egyeztetes" element={<WatchReview />} />
-            <Route path="/neznivalo/nevjegy" element={<WatchAbout />} />
+            <Route path="/cinema" element={<WatchLibrary />} />
+            <Route path="/cinema/search" element={<WatchSearch />} />
+            <Route path="/cinema/new" element={<WatchBrowse />} />
+            <Route path="/cinema/for-us" element={<WatchForUs />} />
+            <Route path="/cinema/matching" element={<WatchReview />} />
+            <Route path="/cinema/about" element={<WatchAbout />} />
             <Route
-              path="/neznivalo/cim/:id"
+              path="/cinema/title/:id"
               element={
                 <Keyed>
                   <WatchDetail />
@@ -156,7 +156,7 @@ export default function App() {
               }
             />
             <Route
-              path="/neznivalo/tmdb/:kind/:tmdbId"
+              path="/cinema/tmdb/:kind/:tmdbId"
               element={
                 <Keyed>
                   <WatchTmdbDetail />

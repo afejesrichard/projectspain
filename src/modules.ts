@@ -54,14 +54,14 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: 'watch',
-    title: 'Néznivaló',
-    path: '/neznivalo',
-    prefixes: ['/neznivalo'],
+    title: 'Cinema Space',
+    path: '/cinema',
+    prefixes: ['/cinema'],
     views: [
-      { to: '/neznivalo', label: 'Könyvtár', end: true },
-      { to: '/neznivalo/kereses', label: 'Keresés' },
-      { to: '/neznivalo/uj', label: 'Új' },
-      { to: '/neznivalo/nekunk', label: 'Nekünk' },
+      { to: '/cinema', label: 'Library', end: true },
+      { to: '/cinema/search', label: 'Search' },
+      { to: '/cinema/new', label: 'New' },
+      { to: '/cinema/for-us', label: 'For us' },
     ],
     guide: () => import('./help/watch').then((m) => m.watchHelp.guide),
   },
@@ -96,10 +96,10 @@ const DETAIL_PARENTS = ['/leltar', '/dobozok', '/koltsegvetes/nyugtak']
 // library, a search or the recommendations): their back arrow returns to
 // wherever the person came from, and only falls back to `parent`.
 const SUB_SCREENS: { prefix: string; parent: string; history?: boolean }[] = [
-  { prefix: '/neznivalo/cim', parent: '/neznivalo', history: true },
-  { prefix: '/neznivalo/tmdb', parent: '/neznivalo', history: true },
-  { prefix: '/neznivalo/egyeztetes', parent: '/neznivalo' },
-  { prefix: '/neznivalo/nevjegy', parent: '/neznivalo' },
+  { prefix: '/cinema/title', parent: '/cinema', history: true },
+  { prefix: '/cinema/tmdb', parent: '/cinema', history: true },
+  { prefix: '/cinema/matching', parent: '/cinema' },
+  { prefix: '/cinema/about', parent: '/cinema' },
 ]
 
 function subScreen(pathname: string) {
