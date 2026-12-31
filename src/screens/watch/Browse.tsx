@@ -42,7 +42,7 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
         tmdb.discover('movie', { ...base, 'primary_release_date.gte': isoDaysFrom(-365), 'primary_release_date.lte': isoDaysFrom(-121) }),
       ])
       return [
-        { title: 'Friss filmek streamingen', items: recent.results ?? [] },
+        { title: 'New films on streaming', items: recent.results ?? [] },
         { title: 'From the past year', items: older.results ?? [] },
       ]
     }
@@ -51,15 +51,15 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
       tmdb.discover('tv', { ...base, 'first_air_date.gte': isoDaysFrom(-180), 'first_air_date.lte': today }),
     ])
     return [
-      { title: 'Most fut streamingen', items: airing.results ?? [] },
+      { title: 'Airing now on streaming', items: airing.results ?? [] },
       { title: 'Recently premiered', items: premiered.results ?? [] },
     ]
   }
   if (s.kind === 'movie') {
     const [now, soon] = await Promise.all([tmdb.nowPlaying(), tmdb.upcoming()])
     return [
-      { title: 'Most megjelent', items: now.results ?? [] },
-      { title: 'Hamarosan', items: (soon.results ?? []).filter((m) => !m.release_date || m.release_date >= today) },
+      { title: 'Out now', items: now.results ?? [] },
+      { title: 'Coming soon', items: (soon.results ?? []).filter((m) => !m.release_date || m.release_date >= today) },
     ]
   }
   const [airing, premiered] = await Promise.all([
@@ -67,7 +67,7 @@ async function loadSections(s: BrowseState): Promise<Section[]> {
     tmdb.discover('tv', { sort_by: 'popularity.desc', 'first_air_date.gte': isoDaysFrom(-90), 'first_air_date.lte': today }),
   ])
   return [
-    { title: 'Most fut', items: airing.results ?? [] },
+    { title: 'Airing now', items: airing.results ?? [] },
     { title: 'Recently premiered', items: premiered.results ?? [] },
   ]
 }

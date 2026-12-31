@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CinemaLockup } from './Brand'
 import { color, font } from '../../theme'
 import { useWatch } from '../../stores/watch'
+import { runAutoMatch, useMatchRun } from '../../stores/watchMatch'
 import { EmptyState, Skeleton } from '../../components/primitives'
 import { helpFor } from '../../components/Help'
 import { watchHelp } from '../../help/watch'
@@ -80,6 +81,13 @@ export function Library() {
   }, [rows])
 
   const removed = useMemo(() => titles.filter((t) => t.removedAt), [titles])
+  // Titles that have never been looked up are matched in the background, so
+  // posters arrive on their own; only the unsure ones need the review screen.
+  const matchRun = useMatchRun((m) => m.run)
+  useEffect(() => {
+    if (ready) void runAutoMatch()
+  }, [ready])
+
   const unmatched = useMemo(() => titles.filter((t) => !t.removedAt && (t.matchState === 'pending' || t.matchState === 'review')).length, [titles])
 
   useScrollMemory('library', ready)
@@ -102,6 +110,11 @@ export function Library() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <CinemaLockup size={36} tagline />
+      {matchRun && (
+        <p role="status" style={{ margin: 0, fontFamily: font.mono, fontSize: 12, color: color.softInk }}>
+          Fetching posters from TMDB: {matchRun.done} / {matchRun.total}
+        </p>
+      )}
       <ul aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', margin: 0, padding: 0, listStyle: 'none' }}>
         <Tally n={tally.all} label="titles" />
         <Tally n={tally.watched} label="watched" />
