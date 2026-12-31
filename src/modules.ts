@@ -4,7 +4,7 @@
 
 import type { HelpEntry } from './help/types'
 
-export type ModuleId = 'budget' | 'weekend' | 'flights' | 'moving'
+export type ModuleId = 'budget' | 'weekend' | 'flights' | 'watch' | 'moving'
 
 export interface ModuleView {
   to: string
@@ -53,6 +53,19 @@ export const MODULES: ModuleDef[] = [
     guide: () => import('./help/flights').then((m) => m.flightsHelp.guide),
   },
   {
+    id: 'watch',
+    title: 'Cinema Space',
+    path: '/cinema',
+    prefixes: ['/cinema'],
+    views: [
+      { to: '/cinema', label: 'Library', end: true },
+      { to: '/cinema/search', label: 'Search' },
+      { to: '/cinema/new', label: 'New' },
+      { to: '/cinema/for-us', label: 'For us' },
+    ],
+    guide: () => import('./help/watch').then((m) => m.watchHelp.guide),
+  },
+  {
     id: 'moving',
     title: 'Költözés',
     path: '/koltozes',
@@ -78,9 +91,30 @@ export function moduleFor(pathname: string): ModuleDef | null {
 // not sub-screens: from those, the app name returns home.
 const DETAIL_PARENTS = ['/leltar', '/dobozok', '/koltsegvetes/nyugtak']
 
+// Sub-screens that sit beside a module's views rather than under one of them.
+// `history` marks screens reached from several lists (a title opened from the
+// library, a search or the recommendations): their back arrow returns to
+// wherever the person came from, and only falls back to `parent`.
+const SUB_SCREENS: { prefix: string; parent: string; history?: boolean }[] = [
+  { prefix: '/cinema/title', parent: '/cinema', history: true },
+  { prefix: '/cinema/tmdb', parent: '/cinema', history: true },
+  { prefix: '/cinema/matching', parent: '/cinema' },
+  { prefix: '/cinema/about', parent: '/cinema' },
+]
+
+function subScreen(pathname: string) {
+  return SUB_SCREENS.find((s) => pathname === s.prefix || pathname.startsWith(s.prefix + '/')) ?? null
+}
+
 export function parentOf(pathname: string): string | null {
+  const sub = subScreen(pathname)
+  if (sub) return sub.parent
   for (const parent of DETAIL_PARENTS) {
     if (pathname.startsWith(parent + '/') && pathname.length > parent.length + 1) return parent
   }
   return null
+}
+
+export function backThroughHistory(pathname: string): boolean {
+  return subScreen(pathname)?.history === true
 }

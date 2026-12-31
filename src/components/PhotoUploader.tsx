@@ -88,7 +88,7 @@ export function PhotoUploader({
             border: `1.5px dashed ${color.line}`,
             background: color.photoBg,
             backgroundImage:
-              'repeating-linear-gradient(45deg,rgba(22,32,46,0.04) 0,rgba(22,32,46,0.04) 10px,transparent 10px,transparent 20px)',
+              `repeating-linear-gradient(45deg,${color.hatch} 0,${color.hatch} 10px,transparent 10px,transparent 20px)`,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',

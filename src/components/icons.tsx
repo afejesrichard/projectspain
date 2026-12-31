@@ -257,3 +257,40 @@ export function IconGuide({ size = 20, style, strokeWidth = 1.7 }: IconProps) {
     </svg>
   )
 }
+
+export function IconScreen({ size = 16, style, strokeWidth = 1.6 }: IconProps) {
+  return (
+    <svg {...svgProps(size, strokeWidth, style)}>
+      <rect x="3" y="4.5" width="18" height="12.5" rx="2" />
+      <path d="M8.5 20.5h7M10.3 8.6v4.3l3.9-2.15-3.9-2.15Z" />
+    </svg>
+  )
+}
+
+export function IconHeart({ size = 16, style }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden style={style}>
+      <path d="M12 21s-7.5-4.6-10-9.3C.3 8.3 2.2 4 6.2 4c2.3 0 3.9 1.2 5.8 3.4C13.900 5.2 15.5 4 17.8 4c4 0 5.9 4.3 4.2 7.7C19.5 16.4 12 21 12 21z" />
+    </svg>
+  )
+}
+
+export function IconThumb({ size = 16, style, down = false }: IconProps & { down?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden style={style}>
+      {down ? (
+        <path d="M22 14h-4V3h4zM16 3H6.7c-1 0-1.900.7-2.100 1.700l-1.500 7c-.3 1.400.7 2.800 2.200 2.800H10l-.7 3.600c-.3 1.600.9 2.900 2.300 2.900L16 14.500z" />
+      ) : (
+        <path d="M2 10h4v11H2zM8 21h9.300c1 0 1.900-.7 2.100-1.700l1.500-7c.3-1.400-.7-2.800-2.200-2.800H14l.7-3.600C15 4.300 13.800 3 12.400 3L8 9.500z" />
+      )}
+    </svg>
+  )
+}
+
+export function IconPlay({ size = 16, style }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden style={style}>
+      <path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.800 0 0 0 0-1.400l-11-6.800A.8.800 0 0 0 8 5.200Z" />
+    </svg>
+  )
+}

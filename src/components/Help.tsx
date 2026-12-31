@@ -203,7 +203,7 @@ export function HelpSurface({
           color: color.ink,
           border: `1px solid ${color.line}`,
           borderRadius: 12,
-          boxShadow: '0 12px 32px rgba(22,32,46,0.18)',
+          boxShadow: `0 12px 32px ${color.shadow}`,
           padding: '14px 16px 16px',
           fontFamily: font.body,
           ...pos,
@@ -218,7 +218,7 @@ export function HelpSurface({
 
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: isDesktop ? 'center' : 'flex-end', justifyContent: 'center' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,24,36,0.45)' }} />
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: color.scrim }} />
       <div
         ref={panelRef}
         role="dialog"
@@ -234,7 +234,7 @@ export function HelpSurface({
           borderRadius: isDesktop ? 16 : '16px 16px 0 0',
           padding: isDesktop ? '22px 26px 26px' : '22px 18px calc(24px + env(safe-area-inset-bottom))',
           fontFamily: font.body,
-          boxShadow: '0 -8px 28px rgba(22,32,46,0.2)',
+          boxShadow: `0 -8px 28px ${color.shadow}`,
         }}
       >
         {!isDesktop && (

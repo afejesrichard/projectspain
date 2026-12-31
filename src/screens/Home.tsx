@@ -101,6 +101,11 @@ function tileContent(id: ModuleId, today: Date): TileContent {
     if (f && f.deals > 0) return { figure: `${f.deals} ajánlat`, sub: newer ? 'új keresés érkezett' : 'átlag alatt', dot: 'good' }
     return { figure: 'Figyelés', sub: newer ? 'új keresés érkezett' : trips != null ? `${trips} rögzített út` : 'BCN ⇄ BUD', dot: f || scan ? 'live' : 'idle' }
   }
+  if (id === 'watch') {
+    const w = readTile('watch')
+    if (!w) return { figure: 'Könyvtár', sub: 'Filmek és sorozatok', dot: 'idle' }
+    return { figure: `${w.titles} titles`, sub: `${w.watched} watched${w.inProgress ? ` · ${w.inProgress} in progress` : ''}`, dot: w.inProgress ? 'live' : 'idle' }
+  }
   const cached = readTile('moving')
   return cached
     ? { figure: `${cached.items} tárgy`, sub: `${cached.boxes} doboz`, dot: 'live' }

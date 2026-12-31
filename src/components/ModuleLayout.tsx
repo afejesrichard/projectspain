@@ -75,6 +75,6 @@ function tabStyle({ isActive }: { isActive: boolean }): React.CSSProperties {
     textDecoration: 'none',
     background: isActive ? color.cardWhite : 'transparent',
     color: isActive ? color.ink : color.mutedInk,
-    boxShadow: isActive ? '0 1px 2px rgba(22,32,46,0.12)' : 'none',
+    boxShadow: isActive ? `0 1px 2px ${color.shadow}` : 'none',
   }
 }

@@ -91,7 +91,7 @@ export function LogSheet({ settings, today, onClose }: { settings: FareSettings;
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: isDesktop ? 'center' : 'flex-end', justifyContent: 'center' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,24,36,0.45)' }} />
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: color.scrim }} />
       <form
         onSubmit={submit}
         role="dialog"

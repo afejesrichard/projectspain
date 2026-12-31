@@ -130,7 +130,7 @@ export function ItemDetail() {
                 background: color.photoBg,
                 backgroundImage: p.startsWith('data:')
                   ? `url(${p})`
-                  : 'repeating-linear-gradient(45deg,rgba(22,32,46,0.05) 0,rgba(22,32,46,0.05) 6px,transparent 6px,transparent 12px)',
+                  : `repeating-linear-gradient(45deg,${color.hatch} 0,${color.hatch} 6px,transparent 6px,transparent 12px)`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }}
