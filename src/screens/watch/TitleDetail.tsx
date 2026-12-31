@@ -1,0 +1,716 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { color, font, hexA } from '../../theme'
+import { useWatch, type TitleEdit } from '../../stores/watch'
+import { EmptyState, Skeleton } from '../../components/primitives'
+import { IconCheck, IconPlay } from '../../components/icons'
+import { helpFor } from '../../components/Help'
+import { watchHelp } from '../../help/watch'
+import { tmdb, tmdbErrorText } from '../../lib/tmdb'
+import {
+  KIND_LABEL,
+  VERDICTS,
+  epKey,
+  fmtAirDate,
+  fmtRuntime,
+  isoToday,
+  logoUrl,
+  nextEpisode,
+  pickTrailer,
+  progressOf,
+  releasedSeasons,
+  scoreGrade,
+  tmdbKey,
+  tmdbTitle,
+  tmdbYear,
+  whereToWatch,
+  youtubeEmbed,
+  youtubeSearch,
+  type Kind,
+  type Seen,
+  type TmdbDetails,
+  type TmdbProvider,
+  type TmdbSeason,
+  type WatchTitle,
+} from '../../lib/watch'
+import { Cover, GRADE_COLOR, OfferActions, SectionTitle, VerdictIcon, WatchNotice, btn, disabledStyle, fieldStyle } from './shared'
+
+const WatchHelp = helpFor(watchHelp)
+
+// One detail view for both a library title and a TMDB title that is not in
+// the library yet: description, scores, trailer and where to watch are the
+// same; the library adds the verdict and watched controls, TMDB the Add button.
+
+function useDetails(kind: Kind, tmdbId: number | null) {
+  const [details, setDetails] = useState<TmdbDetails | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (tmdbId == null) return
+    let alive = true
+    setError(null)
+    tmdb.details(kind, tmdbId).then(
+      (d) => alive && setDetails(d),
+      (e) => alive && setError(tmdbErrorText(e)),
+    )
+    return () => {
+      alive = false
+    }
+  }, [kind, tmdbId])
+  return { details, error, loading: tmdbId != null && !details && !error }
+}
+
+export function LibraryDetail() {
+  const { id } = useParams<{ id: string }>()
+  const ready = useWatch((s) => s.ready)
+  const failed = useWatch((s) => s.error)
+  const title = useWatch((s) => s.titles.find((t) => t.id === Number(id)))
+  const { details, error, loading } = useDetails(title?.kind ?? 'movie', title?.tmdbId ?? null)
+
+  // Keep the stored poster and released episode counts current.
+  useEffect(() => {
+    if (title && details && details.id === title.tmdbId) useWatch.getState().syncFromTmdb(title.id, details)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [details, title?.id])
+
+  if (!ready) return failed ? <EmptyState title="A könyvtárat nem sikerült betölteni." /> : <DetailSkeleton />
+  if (!title || title.removedAt) return <EmptyState title="Ez a cím nincs a könyvtárban." />
+
+  return (
+    <Layout
+      kind={title.kind}
+      title={title.title}
+      year={title.year}
+      seed={title.legacyId ?? String(title.tmdbId ?? title.id)}
+      posterPath={details?.poster_path ?? title.posterPath}
+      meta={[KIND_LABEL[title.kind], title.year, title.kind === 'tv' ? (title.seasons.length ? `${title.seasons.length} évad` : null) : fmtRuntime(title.runtimeMin), title.genre]}
+      description={title.description || details?.overview || ''}
+    >
+      <Scores title={title} details={details} />
+      <LibraryControls title={title} details={details} />
+      <Trailer title={title.title} year={title.year} details={details} loading={loading} />
+      <Providers details={details} loading={loading} error={error} />
+      {title.tmdbId == null && (
+        <p style={{ margin: 0, fontSize: 13, color: color.softInk }}>
+          Nincs TMDB-párosítás. <Link to="/neznivalo/egyeztetes">Párosítás</Link>
+        </p>
+      )}
+      <Manage title={title} />
+      <WatchNotice />
+    </Layout>
+  )
+}
+
+export function TmdbDetail() {
+  const params = useParams<{ kind: string; tmdbId: string }>()
+  const kind: Kind | null = params.kind === 'movie' || params.kind === 'tv' ? params.kind : null
+  const tmdbId = Number(params.tmdbId)
+  const valid = kind != null && Number.isInteger(tmdbId) && tmdbId > 0
+  const inLibrary = useWatch((s) => (valid ? s.titles.find((t) => t.kind === kind && t.tmdbId === tmdbId && !t.removedAt) : undefined))
+  const dismissed = useWatch((s) => (valid ? !!s.dismissed[tmdbKey(kind!, tmdbId)] : false))
+  const undismiss = useWatch((s) => s.undismiss)
+  const { details, error, loading } = useDetails(kind ?? 'movie', valid ? tmdbId : null)
+
+  if (!valid) return <Navigate to="/neznivalo" replace />
+  // Added (here or on the other phone): the same view, now with its controls.
+  if (inLibrary) return <Navigate to={`/neznivalo/cim/${inLibrary.id}`} replace />
+  if (error && !details) return <EmptyState title={error} />
+  if (!details) return <DetailSkeleton />
+
+  return (
+    <Layout
+      kind={kind!}
+      title={tmdbTitle(details)}
+      year={tmdbYear(details)}
+      seed={`${kind}-${tmdbId}`}
+      posterPath={details.poster_path}
+      meta={[KIND_LABEL[kind!], tmdbYear(details), kind === 'tv' ? (details.seasons?.filter((s) => s.season_number >= 1).length ? `${details.seasons!.filter((s) => s.season_number >= 1).length} évad` : null) : fmtRuntime(details.runtime ?? null), details.genres?.[0]?.name]}
+      description={details.overview ?? ''}
+    >
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {dismissed ? (
+          <button type="button" onClick={() => undismiss(kind!, tmdbId)} style={btn.quiet}>
+            Mégis érdekel
+          </button>
+        ) : (
+          <OfferActions kind={kind!} item={details} />
+        )}
+      </div>
+      <Scores title={null} details={details} />
+      <Trailer title={tmdbTitle(details)} year={tmdbYear(details)} details={details} loading={loading} />
+      <Providers details={details} loading={loading} error={error} />
+      <WatchNotice />
+    </Layout>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '112px 1fr', gap: 14 }}>
+        <div className="mf-skeleton" style={{ aspectRatio: '2/3', borderRadius: 8 }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Skeleton w="80%" h={28} />
+          <Skeleton w="55%" h={14} />
+        </div>
+      </div>
+      <Skeleton h={70} r={10} />
+      <Skeleton h={120} r={10} />
+    </div>
+  )
+}
+
+function Layout({
+  kind,
+  title,
+  year,
+  seed,
+  posterPath,
+  meta,
+  description,
+  children,
+}: {
+  kind: Kind
+  title: string
+  year: number | null
+  seed: string
+  posterPath: string | null | undefined
+  meta: (string | number | null | undefined)[]
+  description: string
+  children: React.ReactNode
+}) {
+  return (
+    <article style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 760 }}>
+      <header style={{ display: 'grid', gridTemplateColumns: 'minmax(96px,128px) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
+        <Cover title={title} seed={seed} kind={kind} year={year} posterPath={posterPath} size="w500" eager />
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontFamily: font.display, fontWeight: 700, fontSize: 26, lineHeight: 1.08, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{title}</h1>
+          <p style={{ margin: '8px 0 0', fontFamily: font.mono, fontSize: 12, color: color.softInk, lineHeight: 1.6 }}>{meta.filter(Boolean).join(' · ')}</p>
+        </div>
+      </header>
+      {description && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: color.mutedInk, maxWidth: '62ch' }}>{description}</p>}
+      {children}
+    </article>
+  )
+}
+
+function Block({ title, help, children }: { title: string; help?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 16, borderTop: `1px solid ${color.line}` }}>
+      <SectionTitle help={help}>{title}</SectionTitle>
+      {children}
+    </section>
+  )
+}
+
+// --- Scores -----------------------------------------------------------------
+
+function ScoreTile({ value, label, tone }: { value: string; label: string; tone: string }) {
+  return (
+    <div style={{ border: `1px solid ${color.line}`, borderRadius: 10, padding: '9px 14px', minWidth: 104, background: color.cardWhite }}>
+      <b style={{ display: 'block', fontFamily: font.display, fontWeight: 700, fontSize: 28, lineHeight: 1, color: tone, fontVariantNumeric: 'tabular-nums' }}>{value}</b>
+      <small style={{ fontFamily: font.mono, fontSize: 10.5, letterSpacing: '0.06em', textTransform: 'uppercase', color: color.softInk }}>{label}</small>
+    </div>
+  )
+}
+
+function Scores({ title, details }: { title: WatchTitle | null; details: TmdbDetails | null }) {
+  const rating = details?.vote_average || title?.tmdbRating || null
+  const tiles: React.ReactNode[] = []
+  if (title?.rtCritics != null) tiles.push(<ScoreTile key="c" value={`${title.rtCritics}%`} label="Kritikusok" tone={GRADE_COLOR[scoreGrade(title.rtCritics)]} />)
+  if (title?.rtAudience != null) tiles.push(<ScoreTile key="a" value={`${title.rtAudience}%`} label="Közönség" tone={GRADE_COLOR[scoreGrade(title.rtAudience)]} />)
+  if (rating) tiles.push(<ScoreTile key="t" value={rating.toFixed(1)} label="TMDB" tone={GRADE_COLOR[scoreGrade(rating * 10)]} />)
+  if (!tiles.length) return null
+  const hasRt = title?.rtCritics != null || title?.rtAudience != null
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+      {tiles}
+      {hasRt && <WatchHelp id="watch.scores" data={title?.scoresCheckedOn ?? null} />}
+      {hasRt && title?.rtPath && /^[\w/.-]+$/.test(title.rtPath) && (
+        <a href={`https://www.rottentomatoes.com/${title.rtPath}`} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 600 }}>
+          Rotten Tomatoes
+        </a>
+      )}
+    </div>
+  )
+}
+
+// --- Verdict and watched controls -------------------------------------------
+
+function LibraryControls({ title, details }: { title: WatchTitle; details: TmdbDetails | null }) {
+  const ready = useWatch((s) => s.ready)
+  const seen = useWatch((s) => s.seen[title.id])
+  const setVerdict = useWatch((s) => s.setVerdict)
+  const setWatched = useWatch((s) => s.setWatched)
+  const p = progressOf(title, seen)
+
+  return (
+    <>
+      <Block title="Értékelés" help={<WatchHelp id="watch.verdict" />}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {VERDICTS.map((v) => {
+            const on = title.verdict === v.id
+            return (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={on}
+                disabled={!ready}
+                // Tapping the active verdict clears it.
+                onClick={() => setVerdict(title.id, on ? null : v.id)}
+                style={{
+                  ...btn.quiet,
+                  minHeight: 42,
+                  borderRadius: 99,
+                  background: on ? color.ink : color.cardWhite,
+                  color: on ? color.paper : color.ink,
+                  borderColor: on ? color.ink : color.line,
+                  ...disabledStyle(!ready),
+                }}
+              >
+                <VerdictIcon verdict={v.id} size={15} />
+                {v.label}
+              </button>
+            )
+          })}
+        </div>
+      </Block>
+
+      {title.kind === 'movie' ? (
+        <Block title="Megnézve">
+          <button
+            type="button"
+            aria-pressed={title.watched}
+            disabled={!ready}
+            onClick={() => setWatched(title.id, !title.watched)}
+            style={{ ...(title.watched ? btn.primary : btn.quiet), minHeight: 44, alignSelf: 'flex-start', ...disabledStyle(!ready) }}
+          >
+            {title.watched && <IconCheck size={15} />}
+            {title.watched ? 'Megnéztük' : 'Megjelölés megnézettként'}
+          </button>
+        </Block>
+      ) : (
+        <Seasons title={title} details={details} seen={seen} status={p.status} />
+      )}
+    </>
+  )
+}
+
+function Seasons({ title, details, seen, status }: { title: WatchTitle; details: TmdbDetails | null; seen: Seen | undefined; status: string }) {
+  const ready = useWatch((s) => s.ready)
+  const setEpisodes = useWatch((s) => s.setEpisodes)
+  const setWatched = useWatch((s) => s.setWatched)
+  const clearProgress = useWatch((s) => s.clearProgress)
+
+  // TMDB's released counts when the title is matched, else the stored ones.
+  const seasons = useMemo(() => {
+    const live = details && details.id === title.tmdbId ? releasedSeasons(details, isoToday()) : []
+    return live.length ? live : title.seasons
+  }, [details, title.seasons, title.tmdbId])
+
+  const next = nextEpisode(seasons, seen)
+  const [open, setOpen] = useState<number | null>(null)
+  const current = open ?? next?.season ?? (seasons.length ? 1 : null)
+
+  const all: [number, number][] = []
+  seasons.forEach((n, i) => {
+    for (let e = 1; e <= (n ?? 0); e++) all.push([i + 1, e])
+  })
+  // Ticks that TMDB's season layout does not contain (e.g. an anime split
+  // differently): kept, and listed for a person to decide.
+  const strays = Object.keys(seen ?? {})
+    .map((k) => k.split(':').map(Number) as [number, number])
+    .filter(([s, e]) => !(seasons[s - 1] != null && e <= (seasons[s - 1] as number)))
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const hasAny = !!seen && Object.keys(seen).length > 0
+
+  return (
+    <Block title="Évadok" help={<WatchHelp id="watch.episodes" />}>
+      {seasons.length === 0 && <p style={{ margin: 0, fontSize: 13.5, color: color.softInk }}>Ennek a sorozatnak még nincs ismert évada.</p>}
+      {seasons.map((n, i) => (
+        <Season
+          key={i}
+          title={title}
+          number={i + 1}
+          count={n}
+          seen={seen}
+          open={current === i + 1}
+          onToggle={() => setOpen(current === i + 1 ? 0 : i + 1)}
+          matched={details != null && details.id === title.tmdbId}
+        />
+      ))}
+      {strays.length > 0 && (
+        <div style={{ fontSize: 13, color: color.mutedInk, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span>A TMDB évadbeosztásában nem szerepel: {strays.map(([s, e]) => `${s}×${e}`).join(', ')}</span>
+          <button type="button" disabled={!ready} onClick={() => setEpisodes(title.id, strays, false)} style={btn.link}>
+            Törlés
+          </button>
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => {
+            // The whole series: tick every released episode and set the flag,
+            // so it stays watched even where an episode count is unknown.
+            if (status === 'watched') return setWatched(title.id, false)
+            setEpisodes(title.id, all, true)
+            setWatched(title.id, true)
+          }}
+          aria-pressed={status === 'watched'}
+          style={{ ...(status === 'watched' ? btn.primary : btn.quiet), ...disabledStyle(!ready) }}
+        >
+          {status === 'watched' && <IconCheck size={15} />}
+          {status === 'watched' ? 'Az egész sorozat megnézve' : 'Egész sorozat megjelölése megnézettként'}
+        </button>
+        {(hasAny || title.watched) && (
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => {
+              if (window.confirm('Törlöd a sorozat összes megnézett részét?')) clearProgress(title.id)
+            }}
+            style={{ ...btn.danger, ...disabledStyle(!ready) }}
+          >
+            Előrehaladás törlése
+          </button>
+        )}
+      </div>
+    </Block>
+  )
+}
+
+function Season({
+  title,
+  number,
+  count,
+  seen,
+  open,
+  onToggle,
+  matched,
+}: {
+  title: WatchTitle
+  number: number
+  count: number | null
+  seen: Seen | undefined
+  open: boolean
+  onToggle: () => void
+  matched: boolean
+}) {
+  const ready = useWatch((s) => s.ready)
+  const setEpisodes = useWatch((s) => s.setEpisodes)
+  const [data, setData] = useState<TmdbSeason | null>(null)
+
+  // Episode titles and air dates arrive when the season is opened.
+  useEffect(() => {
+    if (!open || !matched || title.tmdbId == null || data) return
+    let alive = true
+    tmdb.season(title.tmdbId, number).then(
+      (s) => alive && setData(s),
+      () => {
+        /* numbers alone still work */
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [open, matched, title.tmdbId, number, data])
+
+  const n = count ?? 0
+  const done = Array.from({ length: n }, (_, i) => i + 1).filter((e) => seen?.[epKey(number, e)]).length
+  const allDone = n > 0 && done === n
+  const pairs: [number, number][] = Array.from({ length: n }, (_, i) => [number, i + 1])
+  const today = isoToday()
+  const upcoming = (data?.episodes ?? []).filter((e) => e.episode_number > n && e.air_date && e.air_date > today)
+  const names = new Map((data?.episodes ?? []).map((e) => [e.episode_number, e]))
+
+  return (
+    <div style={{ border: `1px solid ${color.line}`, borderRadius: 12, background: color.cardWhite, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 12px 4px 4px' }}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 10, minHeight: 44, padding: '0 10px', border: 'none', background: 'none', color: color.ink, cursor: 'pointer', textAlign: 'left' }}
+        >
+          <span aria-hidden style={{ fontSize: 10, color: color.softInk, transform: open ? 'rotate(90deg)' : 'none' }}>▶</span>
+          <strong style={{ fontFamily: font.display, fontWeight: 700, fontSize: 16 }}>{number}. évad</strong>
+          <span style={{ fontFamily: font.mono, fontSize: 12, color: allDone ? color.sell : color.softInk, fontVariantNumeric: 'tabular-nums' }}>{count ? `${done}/${count}` : 'ismeretlen részszám'}</span>
+        </button>
+        {n > 0 && (
+          <button type="button" disabled={!ready} onClick={() => setEpisodes(title.id, pairs, !allDone)} style={{ ...btn.link, ...disabledStyle(!ready) }}>
+            {allDone ? 'Évad visszavonása' : 'Évad megnézve'}
+          </button>
+        )}
+      </div>
+      {open && n > 0 && (
+        <ul style={{ listStyle: 'none', margin: 0, padding: '0 8px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {pairs.map(([, e]) => {
+            const on = !!seen?.[epKey(number, e)]
+            const info = names.get(e)
+            return (
+              <li key={e}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  disabled={!ready}
+                  onClick={() => setEpisodes(title.id, [[number, e]], !on)}
+                  style={{
+                    width: '100%',
+                    display: 'grid',
+                    gridTemplateColumns: '26px minmax(0,1fr) auto',
+                    alignItems: 'center',
+                    gap: 10,
+                    minHeight: 44,
+                    padding: '4px 8px',
+                    border: 'none',
+                    borderRadius: 8,
+                    background: on ? hexA(color.keep, 0.14) : 'transparent',
+                    color: color.ink,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    ...disabledStyle(!ready),
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    style={{ width: 24, height: 24, borderRadius: 7, display: 'grid', placeItems: 'center', border: `1.5px solid ${on ? color.keep : color.faintInk}`, background: on ? color.keep : 'transparent', color: color.paper }}
+                  >
+                    {on && <IconCheck size={14} strokeWidth={3} />}
+                  </span>
+                  <span style={{ minWidth: 0, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: font.mono, fontSize: 12.5, color: color.softInk, marginRight: 8 }}>{e}.</span>
+                    {info?.name || `${e}. rész`}
+                  </span>
+                  <span style={{ fontFamily: font.mono, fontSize: 11, color: color.softInk, whiteSpace: 'nowrap' }}>{fmtAirDate(info?.air_date) ?? ''}</span>
+                </button>
+              </li>
+            )
+          })}
+          {upcoming.map((e) => (
+            <li key={`u${e.episode_number}`} style={{ display: 'grid', gridTemplateColumns: '26px minmax(0,1fr) auto', alignItems: 'center', gap: 10, minHeight: 40, padding: '4px 8px', color: color.softInk, fontSize: 14 }}>
+              <span aria-hidden style={{ width: 24, height: 24, borderRadius: 7, border: `1.5px dashed ${color.faintInk}` }} />
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontFamily: font.mono, fontSize: 12.5, marginRight: 8 }}>{e.episode_number}.</span>
+                {e.name || `${e.episode_number}. rész`}
+              </span>
+              <span style={{ fontFamily: font.mono, fontSize: 11, whiteSpace: 'nowrap' }}>{fmtAirDate(e.air_date)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// --- Trailer ----------------------------------------------------------------
+
+// INVARIANT [WATCH-05] — trailers play only through the official YouTube
+// embed, and the player is loaded only when the person taps play.
+function Trailer({ title, year, details, loading }: { title: string; year: number | null; details: TmdbDetails | null; loading: boolean }) {
+  const [playing, setPlaying] = useState(false)
+  const trailer = pickTrailer(details?.videos?.results)
+  return (
+    <Block title="Előzetes">
+      {trailer ? (
+        <div style={{ position: 'relative', aspectRatio: '16/9', borderRadius: 12, overflow: 'hidden', background: '#000', border: `1px solid ${color.line}` }}>
+          {playing ? (
+            <iframe
+              src={youtubeEmbed(trailer.key)}
+              title={`${title}: előzetes`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPlaying(true)}
+              aria-label={`${title}: előzetes lejátszása`}
+              style={{ position: 'absolute', inset: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, border: 'none', cursor: 'pointer', color: '#fff', background: `linear-gradient(135deg, ${color.shellPanel}, #000)` }}
+            >
+              <span style={{ width: 62, height: 62, borderRadius: '50%', display: 'grid', placeItems: 'center', background: color.ink, color: color.paper }}>
+                <IconPlay size={26} />
+              </span>
+              <span style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.06em', color: color.shellMutedSoft, padding: '0 16px', textAlign: 'center' }}>{trailer.name || 'Előzetes'}</span>
+            </button>
+          )}
+        </div>
+      ) : loading ? (
+        <Skeleton h={48} r={10} />
+      ) : (
+        <a href={youtubeSearch(title, year)} target="_blank" rel="noreferrer" style={{ ...btn.quiet, alignSelf: 'flex-start', textDecoration: 'none' }}>
+          <IconPlay size={14} />
+          Előzetes keresése a YouTube-on
+        </a>
+      )}
+    </Block>
+  )
+}
+
+// --- Where to watch in Spain ------------------------------------------------
+
+function ProviderList({ label, list }: { label: string; list: TmdbProvider[] }) {
+  if (!list.length) return null
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontFamily: font.mono, fontSize: 11, color: color.softInk, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</span>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {list.map((p) => {
+          const logo = logoUrl(p.logo_path)
+          return (
+            <li key={p.provider_id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 11px 5px 5px', border: `1px solid ${color.line}`, borderRadius: 99, background: color.cardWhite, fontSize: 13, fontWeight: 500 }}>
+              {logo ? <img src={logo} alt="" width={26} height={26} loading="lazy" referrerPolicy="no-referrer" style={{ borderRadius: '50%' }} /> : <span style={{ width: 26 }} />}
+              {p.provider_name}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function Providers({ details, loading, error }: { details: TmdbDetails | null; loading: boolean; error: string | null }) {
+  const w = details ? whereToWatch(details) : null
+  return (
+    <Block title="Hol nézhető Spanyolországban" help={<WatchHelp id="watch.providers" />}>
+      {loading ? (
+        <Skeleton h={40} r={10} />
+      ) : error && !details ? (
+        <p style={{ margin: 0, fontSize: 13.5, color: color.softInk }}>{error}</p>
+      ) : !w ? (
+        <p style={{ margin: 0, fontSize: 13.5, color: color.softInk }}>{details ? 'Jelenleg egyik spanyol szolgáltatónál sem érhető el.' : 'Párosítás után látszik.'}</p>
+      ) : (
+        <>
+          <ProviderList label="Streaming" list={w.stream} />
+          <ProviderList label="Kölcsönzés" list={w.rent} />
+          <ProviderList label="Vásárlás" list={w.buy} />
+          {/* TMDB sources this data from JustWatch and requires the credit. */}
+          <p style={{ margin: 0, fontSize: 12, color: color.softInk }}>
+            Forrás:{' '}
+            <a href={w.link && /^https:\/\/www\.themoviedb\.org\//.test(w.link) ? w.link : 'https://www.justwatch.com/es'} target="_blank" rel="noreferrer">
+              JustWatch
+            </a>
+          </p>
+        </>
+      )}
+    </Block>
+  )
+}
+
+// --- Edit and remove --------------------------------------------------------
+
+function Manage({ title }: { title: WatchTitle }) {
+  const ready = useWatch((s) => s.ready)
+  const editTitle = useWatch((s) => s.editTitle)
+  const removeTitle = useWatch((s) => s.removeTitle)
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
+
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16, borderTop: `1px solid ${color.line}` }}>
+      {editing ? (
+        <EditForm
+          title={title}
+          onCancel={() => setEditing(false)}
+          onSave={(e) => {
+            editTitle(title.id, e)
+            setEditing(false)
+          }}
+        />
+      ) : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" disabled={!ready} onClick={() => setEditing(true)} style={{ ...btn.quiet, ...disabledStyle(!ready) }}>
+            Adatok szerkesztése
+          </button>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => {
+              if (!window.confirm(`Eltávolítod a könyvtárból: ${title.title}? Később visszaállítható.`)) return
+              removeTitle(title.id)
+              navigate('/neznivalo')
+            }}
+            style={{ ...btn.danger, ...disabledStyle(!ready) }}
+          >
+            Eltávolítás
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function pctOrNull(s: string): number | null {
+  if (!s.trim()) return null
+  const n = Math.round(Number(s))
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null
+}
+
+function EditForm({ title, onSave, onCancel }: { title: WatchTitle; onSave: (e: TitleEdit) => void; onCancel: () => void }) {
+  const [name, setName] = useState(title.title)
+  const [year, setYear] = useState(title.year?.toString() ?? '')
+  const [genre, setGenre] = useState(title.genre)
+  const [description, setDescription] = useState(title.description)
+  const [critics, setCritics] = useState(title.rtCritics?.toString() ?? '')
+  const [audience, setAudience] = useState(title.rtAudience?.toString() ?? '')
+  const label: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 12.5, fontWeight: 600, color: color.mutedInk }
+  const full: React.CSSProperties = { ...fieldStyle, width: '100%', fontSize: 16 }
+
+  return (
+    <form
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        if (!name.trim()) return
+        const y = Number(year)
+        onSave({
+          title: name.trim(),
+          year: year.trim() && Number.isInteger(y) && y > 1870 && y < 2200 ? y : null,
+          genre: genre.trim(),
+          description: description.trim(),
+          rtCritics: pctOrNull(critics),
+          rtAudience: pctOrNull(audience),
+        })
+      }}
+      style={{ display: 'grid', gap: 12 }}
+    >
+      <label style={label}>
+        Cím
+        <input value={name} onChange={(e) => setName(e.target.value)} required style={full} />
+      </label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <label style={label}>
+          Év
+          <input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" style={full} />
+        </label>
+        <label style={label}>
+          Műfaj
+          <input value={genre} onChange={(e) => setGenre(e.target.value)} style={full} />
+        </label>
+      </div>
+      <label style={label}>
+        Leírás
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} style={{ ...full, height: 'auto', padding: '10px 12px', resize: 'vertical' }} />
+      </label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <label style={label}>
+          Kritikusok (%)
+          <input value={critics} onChange={(e) => setCritics(e.target.value)} inputMode="numeric" style={full} />
+        </label>
+        <label style={label}>
+          Közönség (%)
+          <input value={audience} onChange={(e) => setAudience(e.target.value)} inputMode="numeric" style={full} />
+        </label>
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="submit" style={btn.primary}>
+          Mentés
+        </button>
+        <button type="button" onClick={onCancel} style={btn.quiet}>
+          Mégse
+        </button>
+      </div>
+    </form>
+  )
+}

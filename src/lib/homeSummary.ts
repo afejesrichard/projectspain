@@ -13,6 +13,7 @@ interface HomeSummary {
   weather?: { status: 'ok' | 'warn'; lastDay: string } | null
   flights: { trips: number; last_scan: string | null }
   moving: { items: number; boxes: number }
+  watch?: { titles: number; watched: number; in_progress: number } | null
 }
 
 export async function refreshHomeSummary(): Promise<boolean> {
@@ -28,6 +29,7 @@ export async function refreshHomeSummary(): Promise<boolean> {
   if (s.weekend) writeTile('weekend', s.weekend)
   if (s.weather?.lastDay) writeTile('weather', s.weather)
   writeTile('moving', s.moving)
+  if (s.watch) writeTile('watch', { titles: s.watch.titles, watched: s.watch.watched, inProgress: s.watch.in_progress })
   writeTile('flightsScan', { trips: s.flights.trips, lastScan: s.flights.last_scan })
   return true
 }

@@ -111,7 +111,7 @@ export function Flights() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 6px 18px rgba(22,32,46,0.28)',
+          boxShadow: `0 6px 18px ${color.shadow}`,
           cursor: 'pointer',
         }}
       >
@@ -149,7 +149,7 @@ function Seg({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
             cursor: 'pointer',
             background: value === v ? color.cardWhite : 'transparent',
             color: value === v ? color.ink : color.mutedInk,
-            boxShadow: value === v ? '0 1px 2px rgba(22,32,46,0.12)' : 'none',
+            boxShadow: value === v ? `0 1px 2px ${color.shadow}` : 'none',
           }}
         >
           {label}
