@@ -29,7 +29,7 @@ const seen = (...pairs: [number, number][]): Seen => Object.fromEntries(pairs.ma
 
 function title(patch: Partial<WatchTitle> = {}): WatchTitle {
   return {
-    id: 1, legacyId: null, tmdbId: null, kind: 'tv', title: 'Sample', originalTitle: null, year: 2020, genre: '', description: '',
+    id: 1, legacyId: null, tmdbId: null, kind: 'tv', title: 'Sample', originalTitle: null, abandoned: false, year: 2020, genre: '', description: '',
     rtCritics: null, rtAudience: null, scoresCheckedOn: null, rtPath: null, runtimeMin: null, seasons: [], posterPath: null,
     tmdbRating: null, matchState: 'pending', watched: false, verdict: null, removedAt: null, createdAt: '2026-12-31T00:00:00Z',
     ...patch,
@@ -200,6 +200,14 @@ describe('rankRecommendations', () => {
   it('keeps films and series with the same id apart', () => {
     const out = rankRecommendations([{ title: 'A Film', verdict: 'love', kind: 'movie', recs: [item(2)] }], new Set(['tv:2']))
     expect(out).toHaveLength(1)
+  })
+})
+
+describe('abandoned', () => {
+  it('takes a started series out of in progress, but never hides watched', () => {
+    expect(progressOf(title({ seasons: [3], abandoned: true }), seen([1, 1])).status).toBe('abandoned')
+    expect(progressOf(title({ seasons: [1], abandoned: true }), seen([1, 1])).status).toBe('watched')
+    expect(progressOf(title({ kind: 'movie', abandoned: true }), undefined).status).toBe('abandoned')
   })
 })
 

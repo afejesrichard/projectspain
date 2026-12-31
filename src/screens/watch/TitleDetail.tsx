@@ -22,6 +22,7 @@ import {
   scoreGrade,
   tmdbKey,
   tmdbTitle,
+  justWatchUrl,
   foreignOriginal,
   seasonsLabel,
   tmdbYear,
@@ -91,7 +92,7 @@ export function LibraryDetail() {
       <Scores title={title} details={details} />
       <LibraryControls title={title} details={details} />
       <Trailer title={title.title} year={title.year} details={details} loading={loading} />
-      <Providers details={details} loading={loading} error={error} />
+      <Providers title={title.title} details={details} loading={loading} error={error} />
       {title.tmdbId == null && (
         <p style={{ margin: 0, fontSize: 13, color: color.softInk }}>
           Not matched to TMDB. <Link to="/cinema/matching">Match it</Link>
@@ -141,7 +142,7 @@ export function TmdbDetail() {
       </div>
       <Scores title={null} details={details} />
       <Trailer title={tmdbTitle(details)} year={tmdbYear(details)} details={details} loading={loading} />
-      <Providers details={details} loading={loading} error={error} />
+      <Providers title={tmdbTitle(details)} details={details} loading={loading} error={error} />
       <WatchNotice />
     </Layout>
   )
@@ -296,6 +297,7 @@ function LibraryControls({ title, details }: { title: WatchTitle; details: TmdbD
             {title.watched && <IconCheck size={15} />}
             {title.watched ? 'Watched' : 'Mark as watched'}
           </button>
+          {!title.watched && <AbandonButton title={title} />}
         </Block>
       ) : (
         <Seasons title={title} details={details} seen={seen} status={p.status} />
@@ -372,6 +374,7 @@ function Seasons({ title, details, seen, status }: { title: WatchTitle; details:
           {status === 'watched' && <IconCheck size={15} />}
           {status === 'watched' ? 'Whole series watched' : 'Mark whole series as watched'}
         </button>
+        {status !== 'watched' && <AbandonButton title={title} />}
         {(hasAny || title.watched) && (
           <button
             type="button"
@@ -560,7 +563,24 @@ function Trailer({ title, year, details, loading }: { title: string; year: numbe
 
 // --- Where to watch in Spain ------------------------------------------------
 
-function ProviderList({ label, list }: { label: string; list: TmdbProvider[] }) {
+// Given up on: stays in the library, leaves Up next and the in-progress count.
+function AbandonButton({ title }: { title: WatchTitle }) {
+  const ready = useWatch((s) => s.ready)
+  const setAbandoned = useWatch((s) => s.setAbandoned)
+  return (
+    <button
+      type="button"
+      aria-pressed={title.abandoned}
+      disabled={!ready}
+      onClick={() => setAbandoned(title.id, !title.abandoned)}
+      style={{ ...btn.quiet, alignSelf: 'flex-start', ...(title.abandoned ? { background: color.throw, borderColor: color.throw, color: color.paper } : null), ...disabledStyle(!ready) }}
+    >
+      {title.abandoned ? 'Abandoned' : 'Abandon'}
+    </button>
+  )
+}
+
+function ProviderList({ label, list, href }: { label: string; list: TmdbProvider[]; href: string }) {
   if (!list.length) return null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -569,9 +589,12 @@ function ProviderList({ label, list }: { label: string; list: TmdbProvider[] }) 
         {list.map((p) => {
           const logo = logoUrl(p.logo_path)
           return (
-            <li key={p.provider_id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 11px 5px 5px', border: `1px solid ${color.line}`, borderRadius: 99, background: color.cardWhite, fontSize: 13, fontWeight: 500 }}>
+            <li key={p.provider_id}>
+              <a href={href} target="_blank" rel="noreferrer" aria-label={`${p.provider_name}: open on JustWatch`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 38, padding: '5px 11px 5px 5px', border: `1px solid ${color.line}`, borderRadius: 99, background: color.cardWhite, color: color.ink, fontSize: 13, fontWeight: 500, textDecoration: 'none' }}>
               {logo ? <img src={logo} alt="" width={26} height={26} loading="lazy" referrerPolicy="no-referrer" style={{ borderRadius: '50%' }} /> : <span style={{ width: 26 }} />}
               {p.provider_name}
+              <span aria-hidden style={{ color: color.softInk }}>↗</span>
+              </a>
             </li>
           )
         })}
@@ -580,8 +603,9 @@ function ProviderList({ label, list }: { label: string; list: TmdbProvider[] }) 
   )
 }
 
-function Providers({ details, loading, error }: { details: TmdbDetails | null; loading: boolean; error: string | null }) {
+function Providers({ title, details, loading, error }: { title: string; details: TmdbDetails | null; loading: boolean; error: string | null }) {
   const w = details ? whereToWatch(details) : null
+  const href = justWatchUrl(title)
   return (
     <Block title="Where to watch in Spain" help={<WatchHelp id="watch.providers" />}>
       {loading ? (
@@ -592,13 +616,13 @@ function Providers({ details, loading, error }: { details: TmdbDetails | null; l
         <p style={{ margin: 0, fontSize: 13.5, color: color.softInk }}>{details ? 'Not available on any Spanish service right now.' : 'Shows once the title is matched.'}</p>
       ) : (
         <>
-          <ProviderList label="Stream" list={w.stream} />
-          <ProviderList label="Rent" list={w.rent} />
-          <ProviderList label="Buy" list={w.buy} />
+          <ProviderList label="Stream" list={w.stream} href={href} />
+          <ProviderList label="Rent" list={w.rent} href={href} />
+          <ProviderList label="Buy" list={w.buy} href={href} />
           {/* TMDB sources this data from JustWatch and requires the credit. */}
           <p style={{ margin: 0, fontSize: 12, color: color.softInk }}>
             Source:{' '}
-            <a href={w.link && /^https:\/\/www\.themoviedb\.org\//.test(w.link) ? w.link : 'https://www.justwatch.com/es'} target="_blank" rel="noreferrer">
+            <a href={href} target="_blank" rel="noreferrer">
               JustWatch
             </a>
           </p>
