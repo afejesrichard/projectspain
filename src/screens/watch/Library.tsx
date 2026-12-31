@@ -149,6 +149,7 @@ export function Library() {
           <option value="todo">Not started</option>
           <option value="progress">In progress</option>
           <option value="watched">Watched</option>
+          <option value="abandoned">Abandoned</option>
         </select>
         <select aria-label="Verdict" value={filters.verdict} onChange={(e) => set('verdict', e.target.value as VerdictFilter)} style={selectStyle}>
           <option value="all">Any verdict</option>

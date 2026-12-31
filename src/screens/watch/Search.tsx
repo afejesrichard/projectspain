@@ -10,7 +10,7 @@ import { ResultRow, SectionTitle, Tag, TmdbProblem, TmdbRow, WatchNotice, clip, 
 // One search box over the household's own library and everything on TMDB.
 // Library matches always come first, marked with their status and verdict.
 
-const STATUS_LABEL = { todo: 'Not started', progress: 'In progress', watched: 'Watched' } as const
+const STATUS_LABEL = { todo: 'Not started', progress: 'In progress', watched: 'Watched', abandoned: 'Abandoned' } as const
 
 export function Search() {
   const [params, setParams] = useSearchParams()

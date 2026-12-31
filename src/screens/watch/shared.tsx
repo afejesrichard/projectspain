@@ -147,7 +147,7 @@ export function TitleCard({ title: t, progress: p, onOpen }: { title: WatchTitle
         : t.runtimeMin
           ? `${Math.floor(t.runtimeMin / 60)}:${String(t.runtimeMin % 60).padStart(2, '0')}`
           : ''
-  const state = p.status === 'watched' ? ', watched' : p.status === 'progress' ? ', in progress' : ''
+  const state = p.status === 'watched' ? ', watched' : p.status === 'progress' ? ', in progress' : p.status === 'abandoned' ? ', abandoned' : ''
   return (
     <Link
       to={`/cinema/title/${t.id}`}

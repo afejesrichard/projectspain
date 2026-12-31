@@ -30,6 +30,7 @@ export const watchHelp = {
       'Tap an episode to mark it watched; tap again to undo. The season header marks a whole season at once.',
       'A series counts as watched when every released episode is ticked, or when you mark the whole series. It is in progress when only some are.',
       'Seasons and episodes refresh from TMDB: new seasons appear on their own, and episodes that have not aired yet show a dashed marker with their air date.',
+      'Abandon marks a title you gave up on: it stays in the library, but leaves Up next and the in-progress count. Tap it again to pick the title back up.',
       'A tick made on the other phone shows up here within a few seconds, without reloading.',
     ],
   },
@@ -44,7 +45,7 @@ export const watchHelp = {
   }),
   'watch.providers': {
     title: 'Where to watch',
-    body: ['What is on offer in Spain: streaming with a subscription, rental or purchase. The data comes from JustWatch through TMDB and refreshes daily.'],
+    body: ['What is on offer in Spain: streaming with a subscription, rental or purchase. The data comes from JustWatch through TMDB and refreshes daily. Tap a service to open the title on JustWatch, which links straight to it.'],
   },
   'watch.browse': {
     title: 'New releases',

@@ -5,7 +5,7 @@
 export type Kind = 'movie' | 'tv'
 export type Verdict = 'love' | 'like' | 'no'
 export type MatchState = 'pending' | 'matched' | 'review' | 'skipped'
-export type Status = 'todo' | 'progress' | 'watched'
+export type Status = 'todo' | 'progress' | 'watched' | 'abandoned'
 
 export interface WatchTitle {
   id: number
@@ -30,6 +30,8 @@ export interface WatchTitle {
   tmdbRating: number | null
   matchState: MatchState
   watched: boolean
+  // given up on: kept in the library, left out of Up next and the in-progress count
+  abandoned: boolean
   verdict: Verdict | null
   removedAt: string | null
   createdAt: string
@@ -58,8 +60,9 @@ export interface Progress {
 
 // A film is watched when its flag is set. A series is watched when the flag is
 // set or every released episode is ticked; in progress when some are.
-export function progressOf(t: Pick<WatchTitle, 'kind' | 'watched' | 'seasons'>, seen: Seen | undefined): Progress {
-  if (t.kind === 'movie') return { status: t.watched ? 'watched' : 'todo', done: 0, total: 0 }
+// Abandoned wins over in progress and not started, never over watched.
+export function progressOf(t: Pick<WatchTitle, 'kind' | 'watched' | 'seasons'> & { abandoned?: boolean }, seen: Seen | undefined): Progress {
+  if (t.kind === 'movie') return { status: t.watched ? 'watched' : t.abandoned ? 'abandoned' : 'todo', done: 0, total: 0 }
   let total = 0
   let done = 0
   t.seasons.forEach((n, i) => {
@@ -69,7 +72,7 @@ export function progressOf(t: Pick<WatchTitle, 'kind' | 'watched' | 'seasons'>, 
   })
   const all = total > 0 && done >= total && t.seasons.every((n) => !!n)
   const any = !!seen && Object.keys(seen).length > 0
-  return { status: t.watched || all ? 'watched' : any ? 'progress' : 'todo', done, total }
+  return { status: t.watched || all ? 'watched' : t.abandoned ? 'abandoned' : any ? 'progress' : 'todo', done, total }
 }
 
 // The first released episode that is not ticked, in airing order.
@@ -261,6 +264,12 @@ export function posterUrl(path: string | null | undefined, size: 'w154' | 'w342'
 
 export function logoUrl(path: string | null | undefined): string | null {
   return path && /^\/[\w.-]+$/.test(path) ? `${IMAGE_BASE}w92${path}` : null
+}
+
+// JustWatch has no public per-title link, so a provider opens the title's
+// search on JustWatch Spain, which lists every service with a direct link.
+export function justWatchUrl(title: string): string {
+  return `https://www.justwatch.com/es/buscar?q=${encodeURIComponent(title)}`
 }
 
 export function tmdbTitle(i: TmdbItem): string {

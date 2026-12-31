@@ -50,6 +50,7 @@ interface TitleRow {
   tmdb_rating: number | string | null
   match_state: MatchState
   watched: boolean
+  abandoned: boolean | null
   verdict: Verdict | null
   removed_at: string | null
   created_at: string
@@ -84,6 +85,7 @@ function rowToTitle(r: TitleRow): WatchTitle {
     tmdbRating: r.tmdb_rating == null ? null : Number(r.tmdb_rating),
     matchState: r.match_state,
     watched: r.watched,
+    abandoned: !!r.abandoned,
     verdict: r.verdict,
     removedAt: r.removed_at,
     createdAt: r.created_at,
@@ -113,6 +115,7 @@ interface WatchState {
   clearNotice: () => void
   setVerdict: (id: number, verdict: Verdict | null) => void
   setWatched: (id: number, watched: boolean) => void
+  setAbandoned: (id: number, abandoned: boolean) => void
   setEpisodes: (id: number, pairs: [number, number][], watched: boolean) => void
   clearProgress: (id: number) => void
   editTitle: (id: number, edit: TitleEdit) => void
@@ -210,6 +213,7 @@ export const useWatch = create<WatchState>((set, get) => ({
   // Tapping the active verdict clears it; the screens pass null for that.
   setVerdict: (id, verdict) => saveTitle(id, { verdict }, { verdict }),
   setWatched: (id, watched) => saveTitle(id, { watched }, { watched }),
+  setAbandoned: (id, abandoned) => saveTitle(id, { abandoned }, { abandoned }),
 
   setEpisodes: (id, pairs, watched) => {
     if (!guard() || !pairs.length) return
