@@ -45,7 +45,7 @@ export function About() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 style={h}>Scores and trailers</h2>
-        <p style={p}>Critic and audience scores are a Rotten Tomatoes snapshot from a fixed day; titles added later show the TMDB rating. Trailers play in YouTube's official embedded player.</p>
+        <p style={p}>Covers and sorting use the live TMDB rating. The Rotten Tomatoes critic and audience figures on a title's page are an old snapshot carried over from the previous list. Trailers play in YouTube's official embedded player.</p>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

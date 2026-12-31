@@ -158,10 +158,10 @@ export function TitleCard({ title: t, progress: p, onOpen }: { title: WatchTitle
     >
       <div style={{ filter: p.status === 'watched' ? 'saturate(0.5) brightness(0.8)' : undefined }}>
         <Cover title={t.title} seed={t.legacyId ?? String(t.tmdbId ?? t.id)} kind={t.kind} year={t.year} posterPath={t.posterPath}>
-          {t.rtCritics != null && (
+          {t.tmdbRating != null && t.tmdbRating > 0 && (
             <span style={{ ...badge, top: '5%', left: '6%', display: 'flex', alignItems: 'center', gap: 4, borderRadius: 99, padding: '3px 7px 3px 6px', fontSize: 10.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: GRADE_COLOR[scoreGrade(t.rtCritics)] }} />
-              {t.rtCritics}%
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: GRADE_COLOR[scoreGrade(t.tmdbRating * 10)] }} />
+              {t.tmdbRating.toFixed(1)}
             </span>
           )}
           {p.status === 'watched' && (

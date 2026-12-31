@@ -105,7 +105,7 @@ export function fmtEpisode(season: number, episode: number): string {
 export type TypeFilter = 'all' | Kind
 export type StatusFilter = 'all' | Status
 export type VerdictFilter = 'all' | Verdict | 'none'
-export type SortKey = 'az' | 'rt' | 'au' | 'year'
+export type SortKey = 'az' | 'tmdb' | 'year'
 
 export interface LibraryFilters {
   q: string
@@ -121,12 +121,12 @@ const sortName = (s: string) => s.replace(/^[^a-z0-9]+/i, '')
 
 // On the critics sort TMDB's rating (out of 10) stands in for titles added
 // after the Rotten Tomatoes snapshot.
-const critics = (t: WatchTitle) => t.rtCritics ?? (t.tmdbRating != null ? Math.round(t.tmdbRating * 10) : -1)
 
 export function compareTitles(a: WatchTitle, b: WatchTitle, sort: SortKey): number {
   const az = sortName(a.title).localeCompare(sortName(b.title), 'en', { numeric: true, sensitivity: 'base' })
-  if (sort === 'rt') return critics(b) - critics(a) || az
-  if (sort === 'au') return (b.rtAudience ?? -1) - (a.rtAudience ?? -1) || az
+  // The TMDB rating is the headline score: a live average from many voters.
+  // Unrated titles go last.
+  if (sort === 'tmdb') return (b.tmdbRating ?? -1) - (a.tmdbRating ?? -1) || az
   if (sort === 'year') return (b.year ?? 0) - (a.year ?? 0) || az
   return az
 }

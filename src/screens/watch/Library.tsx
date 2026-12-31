@@ -33,7 +33,10 @@ const FILTER_KEY = 'ps-watch-filters'
 function readFilters(): LibraryFilters {
   try {
     const raw = sessionStorage.getItem(FILTER_KEY)
-    return raw ? { ...DEFAULT_FILTERS, ...(JSON.parse(raw) as Partial<LibraryFilters>) } : DEFAULT_FILTERS
+    if (!raw) return DEFAULT_FILTERS
+    const f = { ...DEFAULT_FILTERS, ...(JSON.parse(raw) as Partial<LibraryFilters>) }
+    // a sort saved by an earlier version may no longer exist
+    return ['az', 'tmdb', 'year'].includes(f.sort) ? f : { ...f, sort: DEFAULT_FILTERS.sort }
   } catch {
     return DEFAULT_FILTERS
   }
@@ -160,8 +163,7 @@ export function Library() {
         </select>
         <select aria-label="Sort" value={filters.sort} onChange={(e) => set('sort', e.target.value as SortKey)} style={selectStyle}>
           <option value="az">A to Z</option>
-          <option value="rt">By critics</option>
-          <option value="au">By audience</option>
+          <option value="tmdb">By TMDB rating</option>
           <option value="year">Newest first</option>
         </select>
       </div>

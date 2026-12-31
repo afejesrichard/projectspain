@@ -226,9 +226,11 @@ function ScoreTile({ value, label, tone }: { value: string; label: string; tone:
 function Scores({ title, details }: { title: WatchTitle | null; details: TmdbDetails | null }) {
   const rating = details?.vote_average || title?.tmdbRating || null
   const tiles: React.ReactNode[] = []
-  if (title?.rtCritics != null) tiles.push(<ScoreTile key="c" value={`${title.rtCritics}%`} label="Critics" tone={GRADE_COLOR[scoreGrade(title.rtCritics)]} />)
-  if (title?.rtAudience != null) tiles.push(<ScoreTile key="a" value={`${title.rtAudience}%`} label="Audience" tone={GRADE_COLOR[scoreGrade(title.rtAudience)]} />)
+  // TMDB leads: it is live and averaged over many voters. The Rotten Tomatoes
+  // figures are an old snapshot and say so.
   if (rating) tiles.push(<ScoreTile key="t" value={rating.toFixed(1)} label="TMDB" tone={GRADE_COLOR[scoreGrade(rating * 10)]} />)
+  if (title?.rtCritics != null) tiles.push(<ScoreTile key="c" value={`${title.rtCritics}%`} label="RT critics" tone={color.mutedInk} />)
+  if (title?.rtAudience != null) tiles.push(<ScoreTile key="a" value={`${title.rtAudience}%`} label="RT audience" tone={color.mutedInk} />)
   if (!tiles.length) return null
   const hasRt = title?.rtCritics != null || title?.rtAudience != null
   return (
@@ -240,6 +242,7 @@ function Scores({ title, details }: { title: WatchTitle | null; details: TmdbDet
           Rotten Tomatoes
         </a>
       )}
+      {hasRt && <span style={{ fontFamily: font.mono, fontSize: 11.5, color: color.softInk }}>old snapshot</span>}
     </div>
   )
 }

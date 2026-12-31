@@ -7,7 +7,7 @@ export const watchHelp = {
   'watch.library': {
     title: 'The library',
     body: [
-      'Every title is a cover. Top left is the Rotten Tomatoes critics score, the tick top right marks a watched title, and the icon bottom right is your shared verdict. A series in progress has a bar along the bottom showing how far you are.',
+      'Every title is a cover. Top left is the TMDB rating out of ten, the tick top right marks a watched title, and the icon bottom right is your shared verdict. A series in progress has a bar along the bottom showing how far you are.',
       'Posters come from TMDB. A title without a poster gets a coloured cover drawn from its name.',
       'Foreign films and series show their English title, with the original title in brackets.',
       'Filters stay on this device for as long as the app is open.',
@@ -38,9 +38,10 @@ export const watchHelp = {
     title: 'Scores',
     body: [
       fmtAirDate(checkedOn)
-        ? `The critics and audience scores are a Rotten Tomatoes snapshot from ${fmtAirDate(checkedOn)}. They do not refresh on their own; you can change them under Edit details.`
+        ? `The RT critics and RT audience figures are a Rotten Tomatoes snapshot carried over from the old list, stamped ${fmtAirDate(checkedOn)}. They were not re-checked and do not refresh; you can change them under Edit details.`
         : 'The critics and audience scores are an earlier Rotten Tomatoes snapshot. They do not refresh on their own; you can change them under Edit details.',
-      'The TMDB figure is the average from TMDB users on a ten-point scale, and it refreshes daily.',
+      'The TMDB figure is the average from TMDB users on a ten-point scale, and it refreshes daily. It is the score shown on the covers and used for sorting.',
+      'The RT critics figure is the share of reviews that were positive, not an average grade, so a title with a handful of reviews can show 100%.',
     ],
   }),
   'watch.providers': {
