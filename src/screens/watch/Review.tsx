@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { color, font } from '../../theme'
 import { useWatch } from '../../stores/watch'
+import { runAutoMatch, stopAutoMatch, useMatchRun } from '../../stores/watchMatch'
 import { EmptyState, Skeleton } from '../../components/primitives'
 import { helpFor } from '../../components/Help'
 import { watchHelp } from '../../help/watch'
@@ -29,45 +30,9 @@ export function Review() {
   const skipped = live.filter((t) => t.matchState === 'skipped')
   const matched = live.length - pending.length - review.length - skipped.length
 
-  const [run, setRun] = useState<{ done: number; total: number } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const stop = useRef(false)
-  useEffect(
-    () => () => {
-      stop.current = true
-    },
-    [],
-  )
-
-  const start = async () => {
-    const queue = pending.slice()
-    stop.current = false
-    setError(null)
-    setRun({ done: 0, total: queue.length })
-    let done = 0
-    const worker = async () => {
-      for (;;) {
-        const t = queue.shift()
-        if (!t || stop.current) return
-        try {
-          const r = await tmdb.searchKind(t.kind, t.title)
-          const { match } = autoMatch(t.title, t.year, t.kind, r.results ?? [])
-          // A refused write means that TMDB entry is already in the library
-          // under another title: a person has to look at it.
-          const ok = match ? await setMatch(t.id, t.kind, match) : false
-          if (!ok) await setMatch(t.id, t.kind, null, 'review')
-        } catch (e) {
-          stop.current = true
-          setError(tmdbErrorText(e))
-          return
-        }
-        done++
-        setRun({ done, total: done + queue.length })
-      }
-    }
-    await Promise.all([worker(), worker(), worker()])
-    setRun(null)
-  }
+  const run = useMatchRun((m) => m.run)
+  const error = useMatchRun((m) => m.error)
+  const start = () => void runAutoMatch()
 
   const [shown, setShown] = useState(PAGE)
 
@@ -90,7 +55,7 @@ export function Review() {
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {run ? (
               <>
-                <button type="button" onClick={() => (stop.current = true)} style={btn.quiet}>
+                <button type="button" onClick={stopAutoMatch} style={btn.quiet}>
                   Stop
                 </button>
                 <span role="status" style={{ fontFamily: font.mono, fontSize: 12.5, color: color.mutedInk }}>
