@@ -73,8 +73,9 @@ describe('library filters and sorting', () => {
   it('sorts A to Z ignoring leading punctuation', () => {
     expect([a, b].sort((x, y) => compareTitles(x, y, 'az')).map((t) => t.id)).toEqual([2, 1])
   })
-  it('lets the TMDB rating stand in on the critics sort', () => {
-    expect([a, b].sort((x, y) => compareTitles(x, y, 'rt')).map((t) => t.id)).toEqual([2, 1])
+  it('sorts by TMDB rating, ignoring the Rotten Tomatoes snapshot, unrated last', () => {
+    const c = title({ id: 3, title: 'Calibre', rtCritics: 100, tmdbRating: 6.5 })
+    expect([a, c, b].sort((x, y) => compareTitles(x, y, 'tmdb')).map((t) => t.id)).toEqual([2, 3, 1])
   })
   it('filters by type, verdict and text', () => {
     const p = progressOf(b, undefined)
