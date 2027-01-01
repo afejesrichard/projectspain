@@ -37,6 +37,17 @@ const Weekend = lazy(() => import('./screens/weekend/Weekend').then((m) => ({ de
 const FlightsModule = lazy(() => import('./screens/modules/FlightsModule').then((m) => ({ default: m.FlightsModule })))
 const Flights = lazy(() => import('./screens/flights/Flights').then((m) => ({ default: m.Flights })))
 
+// Watch
+const WatchModule = lazy(() => import('./screens/modules/WatchModule').then((m) => ({ default: m.WatchModule })))
+const WatchLibrary = lazy(() => import('./screens/watch/Library').then((m) => ({ default: m.Library })))
+const WatchSearch = lazy(() => import('./screens/watch/Search').then((m) => ({ default: m.Search })))
+const WatchBrowse = lazy(() => import('./screens/watch/Browse').then((m) => ({ default: m.Browse })))
+const WatchForUs = lazy(() => import('./screens/watch/ForUs').then((m) => ({ default: m.ForUs })))
+const WatchDetail = lazy(() => import('./screens/watch/TitleDetail').then((m) => ({ default: m.LibraryDetail })))
+const WatchTmdbDetail = lazy(() => import('./screens/watch/TitleDetail').then((m) => ({ default: m.TmdbDetail })))
+const WatchReview = lazy(() => import('./screens/watch/Review').then((m) => ({ default: m.Review })))
+const WatchAbout = lazy(() => import('./screens/watch/About').then((m) => ({ default: m.About })))
+
 const PublicPage = lazy(() => import('./screens/PublicPage').then((m) => ({ default: m.PublicPage })))
 
 function Splash() {
@@ -127,6 +138,31 @@ export default function App() {
           </Route>
           <Route element={<FlightsModule />}>
             <Route path="/repjegy" element={<Flights />} />
+          </Route>
+
+          <Route element={<WatchModule />}>
+            <Route path="/cinema" element={<WatchLibrary />} />
+            <Route path="/cinema/search" element={<WatchSearch />} />
+            <Route path="/cinema/new" element={<WatchBrowse />} />
+            <Route path="/cinema/for-us" element={<WatchForUs />} />
+            <Route path="/cinema/matching" element={<WatchReview />} />
+            <Route path="/cinema/about" element={<WatchAbout />} />
+            <Route
+              path="/cinema/title/:id"
+              element={
+                <Keyed>
+                  <WatchDetail />
+                </Keyed>
+              }
+            />
+            <Route
+              path="/cinema/tmdb/:kind/:tmdbId"
+              element={
+                <Keyed>
+                  <WatchTmdbDetail />
+                </Keyed>
+              }
+            />
           </Route>
 
           <Route element={<MovingModule />}>

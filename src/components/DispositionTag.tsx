@@ -63,7 +63,7 @@ export function DispositionTag({ disposition, priceHUF, size = 'sm', style }: Pr
           height: s.hole,
           borderRadius: '50%',
           background: color.paper,
-          boxShadow: 'inset 0 0 0 1.5px rgba(22,32,46,0.3)',
+          boxShadow: 'inset 0 0 0 1.5px rgba(0,0,0,0.35)',
         }}
       />
       <span>{d.word}</span>

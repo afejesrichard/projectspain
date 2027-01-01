@@ -91,7 +91,7 @@ export const budgetHelp = {
     title: 'Nyugták',
     body: [
       'A lista a kiválasztott időszak és a keresés nyugtáit mutatja, a nyugta saját helyi dátuma szerint.',
-      'A fejléc összege a látható nyugták végösszegeinek összege, pénznemenként. Ennél több elemzés itt nincs: kategóriák, ÁFA és kereskedők szerinti bontást Claude készít az exportált fájlból.',
+      'A fejléc a látható nyugták számát mutatja. Összesítés itt nincs: a havi összegek a Hónap nézetben vannak, a kategóriák, ÁFA és kereskedők szerinti bontást pedig Claude készíti az exportált fájlból.',
       'Az Export a kiválasztott időszak nyugtáit tölti le egy XML fájlba, pontosan úgy, ahogy importálva lettek. A „Mind” nézetben nem aktív: előbb válassz időszakot.',
     ],
   },

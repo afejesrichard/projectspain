@@ -12,12 +12,13 @@ Rules that must survive any later rewrite. Each is marked in code with a
   re-serialising a DOM. Enforced in `src/lib/expenses.ts`
   (`extractReceiptRanges`, `buildExportXml`).
 
-- **INVARIANT [EXP-02]** — the receipts list aggregates only the sum of
-  `total` for the visible set. Category, VAT, merchant and recurrence analysis
-  of receipts is done by Claude on the exported file. (Narrowed in the budget
-  phase: the Budget module's month view is a separate feature with its own
-  rules, BUD-01 and BUD-02.) Enforced in `src/screens/Expenses.tsx` (the
-  visible-set sum).
+- **INVARIANT [EXP-02]** — the receipts list aggregates nothing. Its header
+  shows the count of the visible set and no sum (the per-currency total was
+  removed in January 2027: across currencies it read as nothing). Category,
+  VAT, merchant and recurrence analysis of receipts is done by Claude on the
+  exported file. The Budget module's month view is a separate feature with
+  its own rules, BUD-01 and BUD-02. Enforced in `src/screens/Expenses.tsx`
+  (the header).
 
 - **INVARIANT [EXP-03]** — date range filtering uses `local_date`, derived from
   the receipt's own offset, never a UTC conversion. A receipt at `23:30+02:00`
@@ -59,7 +60,7 @@ Rules that must survive any later rewrite. Each is marked in code with a
 
 - **INVARIANT [LOAD-01]** — no module fetches data or opens a live channel
   before its route mounts. Module stores (`src/stores/moving.ts`,
-  `src/stores/receipts.ts`, `src/stores/budget.ts`) never load at import time;
+  `src/stores/receipts.ts`, `src/stores/budget.ts`, `src/stores/watch.ts`) never load at import time;
   the route that needs one acquires its lifecycle on mount (a module's parent
   route, or a `Hold` around a group of routes) and releases it on unmount,
   which removes the channel. Home makes exactly one data call,
@@ -122,6 +123,30 @@ Rules that must survive any later rewrite. Each is marked in code with a
   functions only read them, and its store writes only `budget_months` and
   `budget_lines`. Enforced in `supabase/migrations/0011_budget_functions.sql`
   and `src/stores/budget.ts`.
+
+## Watch (Cinema Space)
+
+- **INVARIANT [WATCH-01]** — the TMDB key exists only as the `TMDB_API_KEY`
+  secret of the `tmdb` Edge Function. The browser calls that function, never
+  TMDB's API, and the function serves signed-in callers only, on a fixed list
+  of paths and parameters. Enforced in `supabase/functions/tmdb/index.ts` and
+  `src/lib/tmdb.ts`.
+- **INVARIANT [WATCH-02]** — a library title is linked to TMDB automatically
+  only on an exact normalised title match with the year within one. Anything
+  else waits on the review screen for a person. Enforced in `autoMatch`
+  (`src/lib/watch.ts`) and its tests.
+- **INVARIANT [WATCH-03]** — recommendations are seeded by loved titles, then
+  liked ones; they never include a title that is in the library, dismissed,
+  or similar to a disliked one, and each shows the titles it came from. With
+  fewer than three seeds the screen shows trending instead. Enforced in
+  `rankRecommendations` (`src/lib/watch.ts`) and its tests.
+- **INVARIANT [WATCH-04]** — no control writes before the first confirmed
+  read, and every write is optimistic with a revert and a visible message on
+  failure. Enforced in `guard()` in `src/stores/watch.ts`.
+- **INVARIANT [WATCH-05]** — nothing from YouTube loads until the trailer is
+  tapped, the embed is the official privacy-enhanced player, and posters and
+  logos are linked from TMDB, never copied. Enforced in
+  `src/screens/watch/TitleDetail.tsx` and `src/lib/watch.ts`.
 
 ## Privacy
 

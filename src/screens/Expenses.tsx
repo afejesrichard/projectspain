@@ -136,15 +136,10 @@ export function Expenses() {
       .sort((a, b) => (a.datetime < b.datetime ? 1 : a.datetime > b.datetime ? -1 : 0))
   }, [receipts, range, query])
 
-  // INVARIANT [EXP-02]: the sum of `total` for the visible set is the ONLY
-  // aggregation this feature performs — category, VAT, merchant and recurrence
-  // analysis happen outside the app, on the exported file. Summed in integer
-  // cents, grouped per currency. Must survive rewrites.
-  const sums = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const r of filtered) m.set(r.currency, (m.get(r.currency) ?? 0) + r.totalCents)
-    return [...m.entries()]
-  }, [filtered])
+  // INVARIANT [EXP-02]: the receipts list aggregates nothing. It shows the
+  // count of the visible set and no sum: a total across currencies reads as
+  // nothing, and category, VAT, merchant and recurrence analysis happen
+  // outside the app, on the exported file. Must survive rewrites.
 
   // --- import panel ---
   const fileRef = useRef<HTMLInputElement>(null)
@@ -358,9 +353,6 @@ export function Expenses() {
         <BudgetHelp id="receipts.list" />
         <span style={{ fontFamily: font.mono, fontSize: 13, color: color.softInk }}>
           {filtered.length} nyugta
-          {sums.length > 0 && (
-            <> · Σ {sums.map(([cur, cents]) => `${formatCents(cents)} ${cur}`).join(' + ')}</>
-          )}
         </span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button

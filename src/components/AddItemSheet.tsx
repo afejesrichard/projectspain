@@ -89,7 +89,7 @@ export function AddItemSheet({ open, onClose }: { open: boolean; onClose: () => 
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(22,32,46,0.44)',
+        background: color.scrim,
         zIndex: 60,
         display: 'flex',
         animation: 'fadeIn 0.15s ease-out',
@@ -278,7 +278,7 @@ export function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
           width: 21,
           height: 21,
           borderRadius: '50%',
-          background: '#fff',
+          background: color.ink,
           transition: 'left 0.15s',
         }}
       />

@@ -1,7 +1,7 @@
 # Project Spain
 
 A private, mobile-first family app for two people (Richard & Dorka), installable
-to the phone's home screen. Home is a grid of four modules, each loaded only
+to the phone's home screen. Home is a grid of five modules, each loaded only
 when opened:
 
 - **Költségvetés (Budget):** the month against its budget with a month-end
@@ -16,6 +16,11 @@ when opened:
   second card for the one trip that also covers the camp when the two are
   close; the events are listed in `app_settings` under `fares.events`
   (`{ key, name, shows: [{ date, start, end, title }], seed_cents? }`).
+- **Cinema Space (Watch):** the household film and series library, in English, with its own small brand (`src/screens/watch/Brand.tsx`). Foreign titles show as "English title (Original title)". Mark films and
+  episodes watched, see what is up next, give a shared verdict, check where a
+  title streams in Spain, search TMDB, browse what is new, and get suggestions
+  built from the verdicts. Posters, trailers, seasons and providers come from
+  TMDB through a Supabase Edge Function that holds the key.
 - **Költözés (Moving):** the relocation inventory and boxes, plus a public,
   read-only catalogue that makes the "for sale" pile easy to share with a link.
 
@@ -26,16 +31,18 @@ Deployed automatically by GitHub Actions on every push (see
 `.github/workflows/deploy.yml`) — nothing to install or run locally.
 
 The interface is a **shipping manifest**, from the Claude Design brief: every
-object accounted for, tagged, and given a destination. Its signature element,
+object accounted for, tagged, and given a destination. The app is dark only:
+every colour comes from the tokens in `src/theme.ts` (and the matching CSS
+variables in `src/index.css`), so no screen carries its own hex values. Its signature element,
 the **disposition tag**, is a punched luggage tag whose four colours are the
 only accents in the app:
 
 | Tag | Colour | Meaning |
 | --- | --- | --- |
-| `VISSZÜK` | steel blue `#2F6F8F` | Keep — staying with us |
-| `ELADÓ` | money green `#3F8A5B` | Sell — with price |
-| `INGYEN ELVIHETŐ` | amber `#C98A2B` | Give away |
-| `KIDOB` | brick `#9A5B4E` | Throw away |
+| `VISSZÜK` | steel blue `#5AA6CB` | Keep — staying with us |
+| `ELADÓ` | money green `#5CB683` | Sell — with price |
+| `INGYEN ELVIHETŐ` | amber `#E0A64B` | Give away |
+| `KIDOB` | brick `#D08878` | Throw away |
 
 Every tag is stamped solid the moment it's chosen — dispositions apply
 immediately. (The earlier two-person sign-off flow and the to-do board were
@@ -68,6 +75,14 @@ sunset; their database tables remain but the app no longer uses them.)
 | `#/koltsegvetes/nyugtak/:id` | Receipt detail |
 | `#/hetvege` | Weekend: this weekend's family programs and warnings, written by the Thursday scan |
 | `#/repjegy` | Flights: BCN-BUD fare boards, deals and the trip log, fed by the Monday and Thursday scan |
+| `#/cinema` | Watch library: counters, up next, filters, cover grid |
+| `#/cinema/title/:id` | Title detail: scores, verdict, seasons and episodes, trailer, where to watch |
+| `#/cinema/search` | One search box: the library first, then TMDB |
+| `#/cinema/new` | New films and series, with the streaming-in-Spain filter |
+| `#/cinema/for-us` | Recommendations from the loved and liked titles |
+| `#/cinema/tmdb/:kind/:tmdbId` | Detail of a title that is not in the library yet |
+| `#/cinema/matching` | TMDB matching review for imported titles |
+| `#/cinema/about` | About: TMDB and JustWatch attribution |
 | `#/koltozes` | Moving overview (the former dashboard) |
 | `#/leltar` | Inventory grid (filters + search) |
 | `#/leltar/:id` | Item detail (in-place editing) |
@@ -92,7 +107,8 @@ The public page is the screen strangers judge them by, so private data must neve
 leak there. This is enforced at the database, not just the UI:
 
 - Every base table (`items`, `boxes`, `receipts`, `budget_months`,
-  `budget_lines`, `weekend_screens`, `weather_outlook`, `fare_quotes`, `app_settings`) is
+  `budget_lines`, `weekend_screens`, `weather_outlook`, `fare_quotes`, `app_settings`,
+  `watch_titles`, `watch_episodes`, `watch_dismissed`, `watch_tmdb_cache`) is
   **RLS-protected**, and every function runs with the caller's rights.
   Anonymous visitors get **nothing** from them.
 - **No personal data in the repository** (it is public): the home address, pay,
@@ -106,6 +122,29 @@ leak there. This is enforced at the database, not just the UI:
 
 See `supabase/migrations/` for the exact schema and RLS policies. The database
 starts empty — everything is catalogued by the two of you, in the app.
+
+### TMDB (Watch module)
+
+The Watch module reads TMDB only through the `tmdb` Edge Function
+(`supabase/functions/tmdb`). The function checks the caller's session, allows
+a fixed list of TMDB paths and parameters, and caches answers in
+`watch_tmdb_cache`. The key never reaches the browser or this repository. To
+set it up once:
+
+1. Create a free TMDB account and request an API key (non-commercial use).
+2. In the Supabase dashboard, open Edge Functions, then Secrets, and add
+   `TMDB_API_KEY` (either the v3 key or the v4 read token works).
+3. Open `#/cinema/matching` and run the automatic matching. Titles that
+   do not match exactly by title and year (within one year) wait there for a
+   manual pick.
+
+Until the key is set the module still works from the library data, with
+generated covers. Images stay on TMDB's servers and trailers use the official
+YouTube embed, loaded only on tap. The library itself is household data and is
+seeded into the database directly, never committed (`PRIV-01`).
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+Streaming availability is provided by JustWatch.
 
 ### Photos and bandwidth
 

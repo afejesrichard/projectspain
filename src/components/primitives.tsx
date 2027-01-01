@@ -50,7 +50,7 @@ export function PhotoPlaceholder({
   fontSize?: number
   children?: React.ReactNode
 }) {
-  const hatch = 'repeating-linear-gradient(45deg,rgba(22,32,46,0.04) 0,rgba(22,32,46,0.04) 8px,transparent 8px,transparent 16px)'
+  const hatch = `repeating-linear-gradient(45deg,${color.hatch} 0,${color.hatch} 8px,transparent 8px,transparent 16px)`
   return (
     <div
       style={{
@@ -72,7 +72,7 @@ export function PhotoPlaceholder({
           style={{
             fontFamily: font.mono,
             fontSize,
-            color: '#8b8577',
+            color: color.softInk,
             padding: '0 12px',
             textAlign: 'center',
           }}

@@ -5,7 +5,7 @@ import { useSession } from '../stores/session'
 import { useIsDesktop } from '../hooks/useMedia'
 import { IconCopy, IconCheck, IconArrowLeft, IconMenu, IconClose, IconHome, IconLogout, IconGuide } from './icons'
 import { ModuleIcon } from './ModuleIcon'
-import { MODULES, moduleFor, parentOf, type ModuleDef } from '../modules'
+import { MODULES, backThroughHistory, moduleFor, parentOf, type ModuleDef } from '../modules'
 import { HelpSurface } from './Help'
 import type { HelpEntry } from '../help/types'
 import type { Person } from '../types'
@@ -56,7 +56,7 @@ const shellButton: React.CSSProperties = {
   borderRadius: 8,
   border: `1px solid ${color.shellBorderSoft}`,
   background: 'transparent',
-  color: color.paper,
+  color: color.shellText,
   fontSize: 13,
   fontWeight: 500,
   cursor: 'pointer',
@@ -192,7 +192,7 @@ function Drawer({ open, onClose, onGuide }: { open: boolean; onClose: () => void
   if (!open) return null
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 50 }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,24,36,0.45)' }} />
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: color.scrim }} />
       <div
         role="dialog"
         aria-modal="true"
@@ -203,8 +203,8 @@ function Drawer({ open, onClose, onGuide }: { open: boolean; onClose: () => void
           right: 0,
           bottom: 0,
           width: 'min(320px, 86vw)',
-          background: color.ink,
-          color: color.paper,
+          background: color.shell,
+          color: color.shellText,
           display: 'flex',
           flexDirection: 'column',
           padding: '14px 16px calc(18px + env(safe-area-inset-bottom))',
@@ -239,7 +239,7 @@ const iconButton: React.CSSProperties = {
 }
 
 function TopBar({ onMenu, onGuide }: { onMenu: () => void; onGuide: (m: ModuleDef) => void }) {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
   const navigate = useNavigate()
   const mod = moduleFor(pathname)
   const parent = parentOf(pathname)
@@ -250,17 +250,24 @@ function TopBar({ onMenu, onGuide }: { onMenu: () => void; onGuide: (m: ModuleDe
         position: 'sticky',
         top: 0,
         zIndex: 20,
-        background: color.ink,
-        color: color.paper,
+        background: color.shell,
+        color: color.shellText,
         padding: 'calc(10px + env(safe-area-inset-top)) 16px 10px',
         display: 'flex',
         alignItems: 'center',
         gap: 14,
         minHeight: 52,
+        borderBottom: `1px solid ${color.shellBorder}`,
       }}
     >
       {parent && (
-        <button onClick={() => navigate(parent)} aria-label="Vissza" style={iconButton}>
+        <button
+          // A title opened from a list goes back to that list; a deep link
+          // (no history inside the app) goes to the module.
+          onClick={() => (backThroughHistory(pathname) && key !== 'default' ? navigate(-1) : navigate(parent))}
+          aria-label="Vissza"
+          style={iconButton}
+        >
           <IconArrowLeft size={20} />
         </button>
       )}
@@ -271,7 +278,7 @@ function TopBar({ onMenu, onGuide }: { onMenu: () => void; onGuide: (m: ModuleDe
             fontFamily: font.display,
             fontWeight: 700,
             fontSize: mod ? 15 : 18,
-            color: mod ? color.shellMutedSoft : color.paper,
+            color: mod ? color.shellMutedSoft : color.shellText,
             textDecoration: 'none',
             whiteSpace: 'nowrap',
           }}
@@ -344,8 +351,9 @@ export function AppShell() {
           style={{
             width: 248,
             flex: '0 0 248px',
-            background: color.ink,
-            color: color.paper,
+            background: color.shell,
+            color: color.shellText,
+            borderRight: `1px solid ${color.shellBorder}`,
             display: 'flex',
             flexDirection: 'column',
             padding: '22px 16px',
@@ -393,7 +401,7 @@ function navStyle({ isActive }: { isActive: boolean }): React.CSSProperties {
     fontWeight: 500,
     textDecoration: 'none',
     background: isActive ? color.shellHover : 'transparent',
-    color: isActive ? color.paper : color.shellMutedSoft,
+    color: isActive ? color.shellText : color.shellMutedSoft,
   }
 }
 
@@ -406,6 +414,6 @@ function subNavStyle({ isActive }: { isActive: boolean }): React.CSSProperties {
     fontWeight: 500,
     textDecoration: 'none',
     background: isActive ? color.shellHover : 'transparent',
-    color: isActive ? color.paper : color.shellMuted,
+    color: isActive ? color.shellText : color.shellMuted,
   }
 }

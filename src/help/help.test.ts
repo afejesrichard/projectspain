@@ -4,11 +4,13 @@ import { budgetHelp } from './budget'
 import { movingHelp } from './moving'
 import { weekendHelp } from './weekend'
 import { flightsHelp } from './flights'
+import { watchHelp } from './watch'
 import { resolveHelp, type HelpBlock, type HelpMap } from './types'
 import { MODULES } from '../modules'
 
 // Entries computed from live data get a synthetic sample.
 const SAMPLE: Record<string, unknown> = {
+  'watch.scores': '2026-12-31',
   'flights.days': '2026-11-20',
   'flights.camp': {
     today: '2026-11-20',
@@ -19,7 +21,7 @@ const SAMPLE: Record<string, unknown> = {
   },
 }
 
-const MAPS: Record<string, HelpMap> = { app: appHelp, budget: budgetHelp, moving: movingHelp, weekend: weekendHelp, flights: flightsHelp }
+const MAPS: Record<string, HelpMap> = { app: appHelp, budget: budgetHelp, moving: movingHelp, weekend: weekendHelp, flights: flightsHelp, watch: watchHelp }
 
 function blockText(b: HelpBlock): string {
   if (typeof b === 'string') return b

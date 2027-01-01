@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { color, font, DISPOSITIONS, DISPOSITION_ORDER, fmtHUF } from '../theme'
+import { color, font, hexA, DISPOSITIONS, DISPOSITION_ORDER, fmtHUF } from '../theme'
 import { useMoving } from '../stores/moving'
 import { IconCopy, IconCheck } from '../components/icons'
 import { Skeleton } from '../components/primitives'
@@ -77,7 +77,7 @@ export function MovingOverview() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Sell pile value */}
-          <div style={{ border: `1px solid ${color.sell}`, borderRadius: 12, background: 'rgba(63,138,91,0.06)', padding: 18 }}>
+          <div style={{ border: `1px solid ${color.sell}`, borderRadius: 12, background: hexA(color.sell, 0.08), padding: 18 }}>
             <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: color.sell }}>
               Eladó holmik értéke
             </div>
