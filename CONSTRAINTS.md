@@ -12,12 +12,13 @@ Rules that must survive any later rewrite. Each is marked in code with a
   re-serialising a DOM. Enforced in `src/lib/expenses.ts`
   (`extractReceiptRanges`, `buildExportXml`).
 
-- **INVARIANT [EXP-02]** — the receipts list aggregates only the sum of
-  `total` for the visible set. Category, VAT, merchant and recurrence analysis
-  of receipts is done by Claude on the exported file. (Narrowed in the budget
-  phase: the Budget module's month view is a separate feature with its own
-  rules, BUD-01 and BUD-02.) Enforced in `src/screens/Expenses.tsx` (the
-  visible-set sum).
+- **INVARIANT [EXP-02]** — the receipts list aggregates nothing. Its header
+  shows the count of the visible set and no sum (the per-currency total was
+  removed in January 2027: across currencies it read as nothing). Category,
+  VAT, merchant and recurrence analysis of receipts is done by Claude on the
+  exported file. The Budget module's month view is a separate feature with
+  its own rules, BUD-01 and BUD-02. Enforced in `src/screens/Expenses.tsx`
+  (the header).
 
 - **INVARIANT [EXP-03]** — date range filtering uses `local_date`, derived from
   the receipt's own offset, never a UTC conversion. A receipt at `23:30+02:00`
